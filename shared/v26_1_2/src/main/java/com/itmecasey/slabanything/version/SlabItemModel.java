@@ -55,6 +55,7 @@ public final class SlabItemModel implements ItemModel {
     @Override
     public void update(ItemStackRenderState renderState, ItemStack stack, ItemModelResolver resolver,
                        ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
+        renderState.appendModelIdentityElement(sourceBlock);
         BlockState sourceState = sourceBlock.defaultBlockState();
         BlockStateModel sourceModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceState);
 
