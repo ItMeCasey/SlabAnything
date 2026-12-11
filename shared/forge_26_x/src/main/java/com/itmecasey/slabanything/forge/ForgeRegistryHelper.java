@@ -86,8 +86,8 @@ public final class ForgeRegistryHelper {
         } else if (event.getRegistryKey().equals(Registries.RECIPE_SERIALIZER)) {
             event.register(Registries.RECIPE_SERIALIZER, helper -> {
                 RecipeSerializer<SlabCraftingRecipe> ser = new RecipeSerializer<>(
-                    MapCodec.unit(SlabCraftingRecipe::new),
-                    StreamCodec.unit(new SlabCraftingRecipe())
+                    MapCodec.unit(() -> SlabCraftingRecipe.INSTANCE),
+                    StreamCodec.unit(SlabCraftingRecipe.INSTANCE)
                 );
                 helper.register(Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab_crafting"), ser);
                 ModObjects.SLAB_CRAFTING_SERIALIZER = () -> ser;

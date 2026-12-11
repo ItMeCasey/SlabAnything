@@ -11,6 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 public class SlabCraftingRecipe extends CustomRecipe {
+    public static final SlabCraftingRecipe INSTANCE = new SlabCraftingRecipe();
+
     @Override
     public boolean matches(CraftingInput input, Level level) {
         return SlabCraftingHelper.findMatchingBlock(input) != null;

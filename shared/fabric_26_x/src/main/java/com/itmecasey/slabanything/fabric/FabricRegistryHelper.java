@@ -59,7 +59,7 @@ public final class FabricRegistryHelper {
         RecipeSerializer<SlabCraftingRecipe> serializer = Registry.register(
             BuiltInRegistries.RECIPE_SERIALIZER,
             Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab_crafting"),
-            new RecipeSerializer<>(MapCodec.unit(SlabCraftingRecipe::new), StreamCodec.unit(new SlabCraftingRecipe()))
+            new RecipeSerializer<>(MapCodec.unit(() -> SlabCraftingRecipe.INSTANCE), StreamCodec.unit(SlabCraftingRecipe.INSTANCE))
         );
         ModObjects.SLAB_CRAFTING_SERIALIZER = () -> serializer;
 
