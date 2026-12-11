@@ -31,6 +31,9 @@ public class SlabAnythingBlockEntity extends AbstractSlabBlockEntity {
         super.loadAdditional(tag, registries);
         bottomBlockId = tag.getString(TAG_BOTTOM);
         topBlockId = tag.getString(TAG_TOP);
+        if (level != null && level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        }
     }
 
     @Override

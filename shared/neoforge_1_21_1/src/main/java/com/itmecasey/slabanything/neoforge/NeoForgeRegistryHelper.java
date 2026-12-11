@@ -3,76 +3,109 @@ package com.itmecasey.slabanything.neoforge;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
-import com.itmecasey.slabanything.version.SlabCraftingRecipe;
 import com.itmecasey.slabanything.common.SlabEligibilityCache;
 import com.itmecasey.slabanything.common.VersionBridge;
 import com.itmecasey.slabanything.version.SlabAnythingBlockEntity;
 import com.itmecasey.slabanything.version.SlabAnythingBlockImpl;
-import com.mojang.serialization.Codec;
-import net.minecraft.core.component.DataComponentType;
+import com.itmecasey.slabanything.version.SlabCraftingRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public final class NeoForgeRegistryHelper {
     private NeoForgeRegistryHelper() {}
 
     public static void register(IEventBus modBus) {
-        DeferredRegister<DataComponentType<?>> components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, ModObjects.MOD_ID);
-        DeferredRegister<Block> blocks = DeferredRegister.create(Registries.BLOCK, ModObjects.MOD_ID);
-        DeferredRegister<Item> items = DeferredRegister.create(Registries.ITEM, ModObjects.MOD_ID);
-        DeferredRegister<BlockEntityType<?>> blockEntities = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ModObjects.MOD_ID);
-        DeferredRegister<RecipeSerializer<?>> serializers = DeferredRegister.create(Registries.RECIPE_SERIALIZER, ModObjects.MOD_ID);
-        DeferredRegister<CreativeModeTab> tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ModObjects.MOD_ID);
+        modBus.addListener(EventPriority.LOWEST, RegisterEvent.class, NeoForgeRegistryHelper::onRegister);
+    }
 
-        DeferredHolder<DataComponentType<?>, DataComponentType<String>> comp = components.register("slab_block",
-            () -> DataComponentType.<String>builder()
-                .persistent(Codec.STRING)
-                .networkSynchronized(ByteBufCodecs.STRING_UTF8)
-                .build());
-        DeferredHolder<Block, SlabAnythingBlock> block = blocks.register("slab",
-            () -> new SlabAnythingBlockImpl(VersionBridge.INSTANCE.createSlabBlockProperties()));
-        DeferredHolder<Item, SlabAnythingItem> item = items.register("slab",
-            () -> new SlabAnythingItem(VersionBridge.INSTANCE.createSlabItemProperties()));
-        DeferredHolder<BlockEntityType<?>, BlockEntityType<SlabAnythingBlockEntity>> be = blockEntities.register("slab",
-            () -> BlockEntityType.Builder.of(SlabAnythingBlockEntity::new, block.get()).build(null));
-        DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SlabCraftingRecipe>> ser = serializers.register("slab_crafting",
-            () -> new SimpleCraftingRecipeSerializer<>(SlabCraftingRecipe::new));
-        DeferredHolder<CreativeModeTab, CreativeModeTab> tab = tabs.register("main",
-            () -> CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.slabanything.main"))
-                .icon(() -> SlabAnythingItem.createStack("minecraft:bookshelf", 1))
-                .displayItems((params, output) -> {
-                    for (Block b : BuiltInRegistries.BLOCK) {
-                        if (SlabEligibilityCache.isEligible(b)) {
-                            output.accept(SlabAnythingItem.createStack(b, 1));
-                        }
+    private static void onRegister(RegisterEvent event) {
+        if (event.getRegistryKey().equals(Registries.BLOCK)) {
+            List<Block> existing = new ArrayList<>();
+            BuiltInRegistries.BLOCK.forEach(existing::add);
+            event.register(Registries.BLOCK, helper -> {
+                for (Block b : existing) {
+                    if (SlabEligibilityCache.isEligibleForRegistration(b)) {
+                        ModObjects.SlabId sid = ModObjects.slabIdFor(
+                            VersionBridge.INSTANCE.getBlockId(b),
+                            candidate -> {
+                                ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(candidate.namespace(), candidate.path());
+                                return BuiltInRegistries.BLOCK.containsKey(rl)
+                                    || BuiltInRegistries.ITEM.containsKey(rl)
+                                    || ModObjects.REGISTERED_SLAB_IDS.contains(candidate.fullId());
+                            }
+                        );
+                        SlabAnythingBlock slab = new SlabAnythingBlockImpl(
+                            VersionBridge.INSTANCE.createSlabBlockProperties(sid.namespace(), sid.path()), b
+                        );
+                        helper.register(ResourceLocation.fromNamespaceAndPath(sid.namespace(), sid.path()), slab);
+                        ModObjects.SLAB_BLOCKS.put(b, slab);
+                        ModObjects.REGISTERED_SLAB_IDS.add(sid.fullId());
                     }
-                })
-                .build());
-
-        ModObjects.SLAB_BLOCK_COMPONENT = comp;
-        ModObjects.SLAB_BLOCK = block;
-        ModObjects.SLAB_ITEM = item;
-        ModObjects.SLAB_BLOCK_ENTITY = be::get;
-        ModObjects.SLAB_CRAFTING_SERIALIZER = ser::get;
-        ModObjects.CREATIVE_TAB = tab;
-
-        components.register(modBus);
-        blocks.register(modBus);
-        items.register(modBus);
-        blockEntities.register(modBus);
-        serializers.register(modBus);
-        tabs.register(modBus);
+                }
+            });
+        } else if (event.getRegistryKey().equals(Registries.ITEM)) {
+            event.register(Registries.ITEM, helper -> {
+                for (Map.Entry<Block, SlabAnythingBlock> entry : ModObjects.SLAB_BLOCKS.entrySet()) {
+                    Block b = entry.getKey();
+                    SlabAnythingBlock slab = entry.getValue();
+                    ResourceLocation blockKey = BuiltInRegistries.BLOCK.getKey(slab);
+                    SlabAnythingItem item = new SlabAnythingItem(
+                        slab, VersionBridge.INSTANCE.createSlabItemProperties(blockKey.getNamespace(), blockKey.getPath())
+                    );
+                    helper.register(blockKey, item);
+                    ModObjects.SLAB_ITEMS.put(b, item);
+                }
+            });
+        } else if (event.getRegistryKey().equals(Registries.BLOCK_ENTITY_TYPE)) {
+            event.register(Registries.BLOCK_ENTITY_TYPE, helper -> {
+                Block[] allSlabs = ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]);
+                BlockEntityType<SlabAnythingBlockEntity> be = BlockEntityType.Builder
+                    .of(SlabAnythingBlockEntity::new, allSlabs)
+                    .build(null);
+                helper.register(ResourceLocation.fromNamespaceAndPath(ModObjects.MOD_ID, "slab"), be);
+                ModObjects.SLAB_BLOCK_ENTITY = () -> be;
+            });
+        } else if (event.getRegistryKey().equals(Registries.RECIPE_SERIALIZER)) {
+            event.register(Registries.RECIPE_SERIALIZER, helper -> {
+                RecipeSerializer<SlabCraftingRecipe> ser = new SimpleCraftingRecipeSerializer<>(SlabCraftingRecipe::new);
+                helper.register(ResourceLocation.fromNamespaceAndPath(ModObjects.MOD_ID, "slab_crafting"), ser);
+                ModObjects.SLAB_CRAFTING_SERIALIZER = () -> ser;
+            });
+        } else if (event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
+            event.register(Registries.CREATIVE_MODE_TAB, helper -> {
+                CreativeModeTab tab = CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.slabanything.main"))
+                    .icon(() -> {
+                        SlabAnythingItem first = ModObjects.SLAB_ITEMS.values().stream().findFirst().orElse(null);
+                        return first != null ? new ItemStack(first) : new ItemStack(Items.STONE_SLAB);
+                    })
+                    .displayItems((params, output) -> {
+                        for (Map.Entry<Block, SlabAnythingItem> entry : ModObjects.SLAB_ITEMS.entrySet()) {
+                            if (SlabEligibilityCache.isEligible(entry.getKey())) {
+                                output.accept(new ItemStack(entry.getValue()));
+                            }
+                        }
+                    })
+                    .build();
+                helper.register(ResourceLocation.fromNamespaceAndPath(ModObjects.MOD_ID, "main"), tab);
+                ModObjects.CREATIVE_TAB = () -> tab;
+            });
+        }
     }
 }

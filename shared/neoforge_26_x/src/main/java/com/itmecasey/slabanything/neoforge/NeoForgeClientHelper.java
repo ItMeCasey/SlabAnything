@@ -3,8 +3,8 @@ package com.itmecasey.slabanything.neoforge;
 import com.itmecasey.slabanything.common.AbstractSlabBlockEntity;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
+import com.itmecasey.slabanything.common.SlabAnythingItem;
 import com.itmecasey.slabanything.core.UvMath;
-import com.itmecasey.slabanything.mixin.ItemModelsAccessor;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabItemModel;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
@@ -16,8 +16,10 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.bus.api.IEventBus;
@@ -49,57 +51,85 @@ public final class NeoForgeClientHelper {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            ItemModelsAccessor.slabanything$getIdMapper().put(
-                Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab"),
-                SlabItemModel.Unbaked.CODEC
-            );
-            Minecraft.getInstance().getBlockColors().register(
-                SlabColorHelper.createTintSources(),
-                ModObjects.SLAB_BLOCK.get()
-            );
+            Block[] allSlabs = ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]);
+            if (allSlabs.length > 0) {
+                Minecraft.getInstance().getBlockColors().register(SlabColorHelper.createTintSources(), allSlabs);
+            }
         });
     }
 
     private static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        Map<BlockState, BlockStateModel> models = event.getBakingResult().blockStateModels();
-        for (Map.Entry<BlockState, BlockStateModel> entry : models.entrySet()) {
-            if (entry.getKey().is(ModObjects.SLAB_BLOCK.get())) {
-                entry.setValue(new SlabBlockStateModel(entry.getValue()));
+        Map<BlockState, BlockStateModel> blockModels = event.getBakingResult().blockStateModels();
+        BlockStateModel missing = event.getBakingResult().missingModels().block();
+        for (SlabAnythingBlock slabBlock : ModObjects.SLAB_BLOCKS.values()) {
+            for (BlockState bs : slabBlock.getStateDefinition().getPossibleStates()) {
+                blockModels.put(bs, new SlabBlockStateModel(slabBlock.getSourceBlock(), bs, missing));
             }
+        }
+        var itemModels = event.getBakingResult().itemStackModels();
+        for (Map.Entry<Block, SlabAnythingItem> entry : ModObjects.SLAB_ITEMS.entrySet()) {
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(entry.getValue());
+            itemModels.put(itemId, new SlabItemModel(entry.getKey()));
         }
     }
 
     private static final class SlabBlockStateModel implements DynamicBlockStateModel {
+        private final Block sourceBlock;
+        private final BlockState selfState;
         private final BlockStateModel fallback;
 
-        SlabBlockStateModel(BlockStateModel fallback) {
+        SlabBlockStateModel(Block sourceBlock, BlockState selfState, BlockStateModel fallback) {
+            this.sourceBlock = sourceBlock;
+            this.selfState = selfState;
             this.fallback = fallback;
         }
 
         @Override
         public Material.Baked particleMaterial() {
-            return fallback.particleMaterial();
+            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
+            return m != null ? m.particleMaterial() : fallback.particleMaterial();
         }
 
         @Override
         public int materialFlags() {
-            return fallback.materialFlags();
+            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
+            return m != null ? m.materialFlags() : fallback.materialFlags();
+        }
+
+        @Override
+        public void collectParts(RandomSource rand, List<BlockStateModelPart> parts) {
+            SlabType type = selfState.hasProperty(SlabAnythingBlock.TYPE) ? selfState.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
+            BlockState s = sourceBlock.defaultBlockState();
+            if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
+                addHalfParts(s, UvMath.Half.BOTTOM, 0, rand, parts);
+            }
+            if (type == SlabType.TOP || type == SlabType.DOUBLE) {
+                addHalfParts(s, UvMath.Half.TOP, 0, rand, parts);
+            }
         }
 
         @Override
         public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state,
                                  RandomSource rand, List<BlockStateModelPart> parts) {
-            if (!(level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe)) {
-                fallback.collectParts(rand, parts);
-                return;
-            }
             SlabType type = state.hasProperty(SlabAnythingBlock.TYPE) ? state.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
+            BlockState bottomState = sourceBlock.defaultBlockState();
+            BlockState topState = bottomState;
+
+            if (level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe) {
+                if (!slabBe.getBottomBlockId().isEmpty()) {
+                    bottomState = slabBe.getBottomState();
+                }
+                if (!slabBe.getTopBlockId().isEmpty()) {
+                    topState = slabBe.getTopState();
+                }
+            }
+
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-                addHalfParts(slabBe.getBottomState(), UvMath.Half.BOTTOM, 0, rand, parts);
+                addHalfParts(bottomState, UvMath.Half.BOTTOM, 0, rand, parts);
             }
             if (type == SlabType.TOP || type == SlabType.DOUBLE) {
                 int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_INDEX : 0;
-                addHalfParts(slabBe.getTopState(), UvMath.Half.TOP, tintOffset, rand, parts);
+                addHalfParts(topState, UvMath.Half.TOP, tintOffset, rand, parts);
             }
         }
 

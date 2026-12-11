@@ -4,8 +4,8 @@ import com.itmecasey.slabanything.common.AbstractSlabBlockEntity;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
-import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.core.UvMath;
+import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
@@ -22,8 +22,10 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
@@ -38,13 +40,19 @@ public final class FabricClientHelper {
     private FabricClientHelper() {}
 
     public static void initClient() {
-        ColorProviderRegistry.BLOCK.register(SlabColorHelper::getBlockColor, ModObjects.SLAB_BLOCK.get());
-        ColorProviderRegistry.ITEM.register(SlabColorHelper::getItemColor, ModObjects.SLAB_ITEM.get());
+        Block[] allSlabs = ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]);
+        if (allSlabs.length > 0) {
+            ColorProviderRegistry.BLOCK.register(SlabColorHelper::getBlockColor, allSlabs);
+        }
+        Item[] allItems = ModObjects.SLAB_ITEMS.values().toArray(new Item[0]);
+        if (allItems.length > 0) {
+            ColorProviderRegistry.ITEM.register(SlabColorHelper::getItemColor, allItems);
+        }
 
         ModelLoadingPlugin.register(pluginContext ->
             pluginContext.modifyModelAfterBake().register((model, context) -> {
                 ModelResourceLocation topId = context.topLevelId();
-                if (topId != null && topId.id().getNamespace().equals(ModObjects.MOD_ID) && topId.id().getPath().equals("slab")) {
+                if (topId != null && ModObjects.REGISTERED_SLAB_IDS.contains(topId.id().toString())) {
                     return new SlabBakedModel(model);
                 }
                 return model;
@@ -65,20 +73,27 @@ public final class FabricClientHelper {
         @Override
         public void emitBlockQuads(BlockAndTintGetter blockView, BlockState state, BlockPos pos,
                                    Supplier<RandomSource> randomSupplier, RenderContext context) {
-            if (!(blockView.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe)) {
+            if (!(state.getBlock() instanceof SlabAnythingBlock slabBlock)) {
                 super.emitBlockQuads(blockView, state, pos, randomSupplier, context);
                 return;
             }
 
             SlabType type = state.hasProperty(SlabAnythingBlock.TYPE) ? state.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
-            QuadEmitter emitter = context.getEmitter();
+            BlockState bottomState = slabBlock.getSourceBlock().defaultBlockState();
+            BlockState topState = bottomState;
 
+            if (blockView.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe) {
+                if (!slabBe.getBottomBlockId().isEmpty()) bottomState = slabBe.getBottomState();
+                if (!slabBe.getTopBlockId().isEmpty()) topState = slabBe.getTopState();
+            }
+
+            QuadEmitter emitter = context.getEmitter();
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-                emitHalf(slabBe.getBottomState(), UvMath.Half.BOTTOM, 0, randomSupplier, emitter);
+                emitHalf(bottomState, UvMath.Half.BOTTOM, 0, randomSupplier, emitter);
             }
             if (type == SlabType.TOP || type == SlabType.DOUBLE) {
                 int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_OFFSET : 0;
-                emitHalf(slabBe.getTopState(), UvMath.Half.TOP, tintOffset, randomSupplier, emitter);
+                emitHalf(topState, UvMath.Half.TOP, tintOffset, randomSupplier, emitter);
             }
         }
 

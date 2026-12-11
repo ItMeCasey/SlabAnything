@@ -4,8 +4,8 @@ import com.itmecasey.slabanything.common.AbstractSlabBlockEntity;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
-import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.core.UvMath;
+import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,8 +19,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraftforge.client.ChunkRenderTypeSet;
@@ -49,17 +51,23 @@ public final class ForgeClientHelper {
     }
 
     private static void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(SlabColorHelper::getBlockColor, ModObjects.SLAB_BLOCK.get());
+        Block[] allSlabs = ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]);
+        if (allSlabs.length > 0) {
+            event.register(SlabColorHelper::getBlockColor, allSlabs);
+        }
     }
 
     private static void onItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register(SlabColorHelper::getItemColor, ModObjects.SLAB_ITEM.get());
+        Item[] allItems = ModObjects.SLAB_ITEMS.values().toArray(new Item[0]);
+        if (allItems.length > 0) {
+            event.register(SlabColorHelper::getItemColor, allItems);
+        }
     }
 
     private static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        for (ModelResourceLocation mrl : event.getModels().keySet()) {
+        for (ModelResourceLocation mrl : new ArrayList<>(event.getModels().keySet())) {
             ResourceLocation id = mrl.id();
-            if (id.getNamespace().equals(ModObjects.MOD_ID) && id.getPath().equals("slab")) {
+            if (ModObjects.REGISTERED_SLAB_IDS.contains(id.toString())) {
                 BakedModel original = event.getModels().get(mrl);
                 event.getModels().put(mrl, new SlabBakedModel(original));
             }
@@ -86,13 +94,16 @@ public final class ForgeClientHelper {
 
         @Override
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-            if (level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe) {
-                return ModelData.builder()
-                    .with(BOTTOM_PROP, slabBe.getBottomState())
-                    .with(TOP_PROP, slabBe.getTopState())
-                    .build();
+            if (!(state.getBlock() instanceof SlabAnythingBlock slabBlock)) {
+                return modelData;
             }
-            return modelData;
+            BlockState bottom = slabBlock.getSourceBlock().defaultBlockState();
+            BlockState top = bottom;
+            if (level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe) {
+                if (!slabBe.getBottomBlockId().isEmpty()) bottom = slabBe.getBottomState();
+                if (!slabBe.getTopBlockId().isEmpty()) top = slabBe.getTopState();
+            }
+            return ModelData.builder().with(BOTTOM_PROP, bottom).with(TOP_PROP, top).build();
         }
 
         @Override
@@ -102,26 +113,25 @@ public final class ForgeClientHelper {
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType renderType) {
-            if (state == null || !state.hasProperty(SlabAnythingBlock.TYPE)) {
+            if (state == null || !(state.getBlock() instanceof SlabAnythingBlock slabBlock)) {
                 return super.getQuads(state, side, rand, data, renderType);
             }
             SlabType type = state.getValue(SlabAnythingBlock.TYPE);
             List<BakedQuad> out = new ArrayList<>();
 
+            BlockState bottom = data.get(BOTTOM_PROP);
+            if (bottom == null) bottom = slabBlock.getSourceBlock().defaultBlockState();
+            BlockState top = data.get(TOP_PROP);
+            if (top == null) top = slabBlock.getSourceBlock().defaultBlockState();
+
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-                BlockState bottom = data.get(BOTTOM_PROP);
-                if (bottom != null) {
-                    BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(bottom);
-                    out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(bottom, side, rand, ModelData.EMPTY, renderType), UvMath.Half.BOTTOM, 0));
-                }
+                BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(bottom);
+                out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(bottom, side, rand, ModelData.EMPTY, renderType), UvMath.Half.BOTTOM, 0));
             }
             if (type == SlabType.TOP || type == SlabType.DOUBLE) {
-                BlockState top = data.get(TOP_PROP);
-                if (top != null) {
-                    BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(top);
-                    int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_OFFSET : 0;
-                    out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(top, side, rand, ModelData.EMPTY, renderType), UvMath.Half.TOP, tintOffset));
-                }
+                BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(top);
+                int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_OFFSET : 0;
+                out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(top, side, rand, ModelData.EMPTY, renderType), UvMath.Half.TOP, tintOffset));
             }
             return out;
         }

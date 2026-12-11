@@ -27,16 +27,25 @@ public final class SlabColorHelper {
         if (!SlabEligibilityCache.getConfig().inheritBiomeTint || level == null || pos == null) {
             return -1;
         }
-        BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof AbstractSlabBlockEntity slabBe)) {
+        if (!(state.getBlock() instanceof SlabAnythingBlock slabBlock)) {
             return -1;
         }
-        if (tintIndex >= TOP_TINT_OFFSET) {
-            BlockState topState = slabBe.getTopState();
-            return Minecraft.getInstance().getBlockColors().getColor(topState, level, pos, tintIndex - TOP_TINT_OFFSET);
+        BlockState sourceState = slabBlock.getSourceBlock().defaultBlockState();
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be instanceof AbstractSlabBlockEntity slabBe) {
+            if (tintIndex >= TOP_TINT_OFFSET) {
+                BlockState topState = slabBe.getTopBlockId().isEmpty() ? sourceState : slabBe.getTopState();
+                return Minecraft.getInstance().getBlockColors().getColor(topState, level, pos, tintIndex - TOP_TINT_OFFSET);
+            }
+            SlabType type = state.hasProperty(SlabAnythingBlock.TYPE) ? state.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
+            if (type == SlabType.TOP && !slabBe.getTopBlockId().isEmpty()) {
+                sourceState = slabBe.getTopState();
+            } else if (!slabBe.getBottomBlockId().isEmpty()) {
+                sourceState = slabBe.getBottomState();
+            }
+        } else if (tintIndex >= TOP_TINT_OFFSET) {
+            return Minecraft.getInstance().getBlockColors().getColor(sourceState, level, pos, tintIndex - TOP_TINT_OFFSET);
         }
-        SlabType type = state.hasProperty(SlabAnythingBlock.TYPE) ? state.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
-        BlockState sourceState = (type == SlabType.TOP) ? slabBe.getTopState() : slabBe.getBottomState();
         return Minecraft.getInstance().getBlockColors().getColor(sourceState, level, pos, tintIndex);
     }
 

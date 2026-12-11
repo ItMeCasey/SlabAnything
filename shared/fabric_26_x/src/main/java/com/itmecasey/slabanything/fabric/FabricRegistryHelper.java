@@ -3,61 +3,58 @@ package com.itmecasey.slabanything.fabric;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
-import com.itmecasey.slabanything.version.SlabCraftingRecipe;
 import com.itmecasey.slabanything.common.SlabEligibilityCache;
 import com.itmecasey.slabanything.common.VersionBridge;
 import com.itmecasey.slabanything.version.SlabAnythingBlockEntity;
 import com.itmecasey.slabanything.version.SlabAnythingBlockImpl;
-import com.mojang.serialization.Codec;
+import com.itmecasey.slabanything.version.SlabCraftingRecipe;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public final class FabricRegistryHelper {
+    private static BlockEntityType<SlabAnythingBlockEntity> beType;
+
     private FabricRegistryHelper() {}
 
     public static void register() {
-        DataComponentType<String> comp = Registry.register(
-            BuiltInRegistries.DATA_COMPONENT_TYPE,
-            Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab_block"),
-            DataComponentType.<String>builder()
-                .persistent(Codec.STRING)
-                .networkSynchronized(ByteBufCodecs.STRING_UTF8)
-                .build()
-        );
-        ModObjects.SLAB_BLOCK_COMPONENT = () -> comp;
+        List<Block> existing = new ArrayList<>();
+        BuiltInRegistries.BLOCK.forEach(existing::add);
+        for (Block b : existing) {
+            tryRegisterForBlock(b);
+        }
 
-        SlabAnythingBlock block = Registry.register(
-            BuiltInRegistries.BLOCK,
-            Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab"),
-            new SlabAnythingBlockImpl(VersionBridge.INSTANCE.createSlabBlockProperties())
-        );
-        ModObjects.SLAB_BLOCK = () -> block;
-
-        SlabAnythingItem item = Registry.register(
-            BuiltInRegistries.ITEM,
-            Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab"),
-            new SlabAnythingItem(VersionBridge.INSTANCE.createSlabItemProperties())
-        );
-        ModObjects.SLAB_ITEM = () -> item;
-
-        BlockEntityType<SlabAnythingBlockEntity> beType = Registry.register(
+        beType = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab"),
-            FabricBlockEntityTypeBuilder.create(SlabAnythingBlockEntity::new, block).build()
+            FabricBlockEntityTypeBuilder.create(
+                SlabAnythingBlockEntity::new,
+                ModObjects.SLAB_BLOCKS.values().toArray(new Block[0])
+            ).build()
         );
         ModObjects.SLAB_BLOCK_ENTITY = () -> beType;
+
+        RegistryEntryAddedCallback.event(BuiltInRegistries.BLOCK).register((rawId, id, block) ->
+            tryRegisterForBlock(block)
+        );
 
         RecipeSerializer<SlabCraftingRecipe> serializer = Registry.register(
             BuiltInRegistries.RECIPE_SERIALIZER,
@@ -71,16 +68,50 @@ public final class FabricRegistryHelper {
             Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "main"),
             FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.slabanything.main"))
-                .icon(() -> SlabAnythingItem.createStack("minecraft:bookshelf", 1))
+                .icon(() -> {
+                    SlabAnythingItem first = ModObjects.SLAB_ITEMS.values().stream().findFirst().orElse(null);
+                    return first != null ? new ItemStack(first) : new ItemStack(Items.STONE_SLAB);
+                })
                 .displayItems((params, output) -> {
-                    for (Block b : BuiltInRegistries.BLOCK) {
-                        if (SlabEligibilityCache.isEligible(b)) {
-                            output.accept(SlabAnythingItem.createStack(b, 1));
+                    for (Map.Entry<Block, SlabAnythingItem> entry : ModObjects.SLAB_ITEMS.entrySet()) {
+                        if (SlabEligibilityCache.isEligible(entry.getKey())) {
+                            output.accept(new ItemStack(entry.getValue()));
                         }
                     }
                 })
                 .build()
         );
         ModObjects.CREATIVE_TAB = () -> tab;
+    }
+
+    private static SlabAnythingBlock tryRegisterForBlock(Block b) {
+        if (b instanceof SlabAnythingBlock || ModObjects.SLAB_BLOCKS.containsKey(b)) {
+            return null;
+        }
+        if (!SlabEligibilityCache.isEligibleForRegistration(b)) {
+            return null;
+        }
+        ModObjects.SlabId sid = ModObjects.slabIdFor(
+            VersionBridge.INSTANCE.getBlockId(b),
+            candidate -> {
+                Identifier rl = Identifier.fromNamespaceAndPath(candidate.namespace(), candidate.path());
+                return BuiltInRegistries.BLOCK.containsKey(rl)
+                    || BuiltInRegistries.ITEM.containsKey(rl)
+                    || ModObjects.REGISTERED_SLAB_IDS.contains(candidate.fullId());
+            }
+        );
+        Identifier rl = Identifier.fromNamespaceAndPath(sid.namespace(), sid.path());
+        SlabAnythingBlock slab = Registry.register(
+            BuiltInRegistries.BLOCK, rl,
+            new SlabAnythingBlockImpl(VersionBridge.INSTANCE.createSlabBlockProperties(sid.namespace(), sid.path()), b)
+        );
+        SlabAnythingItem item = Registry.register(
+            BuiltInRegistries.ITEM, rl,
+            new SlabAnythingItem(slab, VersionBridge.INSTANCE.createSlabItemProperties(sid.namespace(), sid.path()))
+        );
+        ModObjects.SLAB_BLOCKS.put(b, slab);
+        ModObjects.SLAB_ITEMS.put(b, item);
+        ModObjects.REGISTERED_SLAB_IDS.add(sid.fullId());
+        return slab;
     }
 }

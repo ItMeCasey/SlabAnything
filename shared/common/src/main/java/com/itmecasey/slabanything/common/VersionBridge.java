@@ -40,9 +40,9 @@ public interface VersionBridge {
 
     Set<String> collectKnownSlabBases();
 
-    BlockBehaviour.Properties createSlabBlockProperties();
+    BlockBehaviour.Properties createSlabBlockProperties(String namespace, String path);
 
-    Item.Properties createSlabItemProperties();
+    Item.Properties createSlabItemProperties(String namespace, String path);
 
     Path getConfigDir();
 

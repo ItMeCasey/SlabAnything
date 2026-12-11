@@ -55,10 +55,26 @@ public final class SlabEligibilityCache {
         return CACHE.computeIfAbsent(block, SlabEligibilityCache::computeEligibility);
     }
 
+    public static boolean isEligibleForRegistration(Block block) {
+        if (block == null || block == Blocks.AIR) {
+            return false;
+        }
+        if (KNOWN_SLAB_BASES.isEmpty()) {
+            rebuildKnownSlabs();
+        }
+        SlabEligibility.BlockMetadata meta = buildMetadata(block, false);
+        return meta != null && SlabEligibility.isEligibleForRegistration(config, meta);
+    }
+
     private static boolean computeEligibility(Block block) {
         if (KNOWN_SLAB_BASES.isEmpty()) {
             rebuildKnownSlabs();
         }
+        SlabEligibility.BlockMetadata meta = buildMetadata(block, true);
+        return meta != null && SlabEligibility.isEligible(config, meta);
+    }
+
+    private static SlabEligibility.BlockMetadata buildMetadata(Block block, boolean includeTags) {
         String blockId = VersionBridge.INSTANCE.getBlockId(block);
         int colon = blockId.indexOf(':');
         String modId = colon >= 0 ? blockId.substring(0, colon) : "minecraft";
@@ -72,14 +88,13 @@ public final class SlabEligibilityCache {
         boolean hasExistingSlab = block instanceof SlabBlock || KNOWN_SLAB_BASES.contains(blockId);
 
         if (Item.byBlock(block) == Items.AIR) {
-            return false;
+            return null;
         }
 
-        Set<String> tags = VersionBridge.INSTANCE.getTagIds(state);
+        Set<String> tags = includeTags ? VersionBridge.INSTANCE.getTagIds(state) : Set.of();
 
-        SlabEligibility.BlockMetadata meta = new SlabEligibility.BlockMetadata(
+        return new SlabEligibility.BlockMetadata(
             blockId, modId, tags, isAir, isFullCube, hasBlockEntity, isUnbreakable, hasExistingSlab
         );
-        return SlabEligibility.isEligible(config, meta);
     }
 }

@@ -3,10 +3,8 @@
   "package": "com.itmecasey.slabanything.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockEntityTypeMixin",
     "StonecutterMenuMixin"
-  ],
-  "client": [
-    "ItemModelsAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

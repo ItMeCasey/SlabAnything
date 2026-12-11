@@ -89,18 +89,18 @@ public class VersionBridgeImpl implements VersionBridge {
     }
 
     @Override
-    public BlockBehaviour.Properties createSlabBlockProperties() {
+    public BlockBehaviour.Properties createSlabBlockProperties(String namespace, String path) {
         return BlockBehaviour.Properties.of()
-            .setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab")))
+            .setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(namespace, path)))
             .strength(1.5F, 6.0F)
             .lightLevel(state -> state.getValue(SlabAnythingBlock.LIGHT))
             .noOcclusion();
     }
 
     @Override
-    public Item.Properties createSlabItemProperties() {
+    public Item.Properties createSlabItemProperties(String namespace, String path) {
         return new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ModObjects.MOD_ID, "slab")));
+            .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(namespace, path)));
     }
 
     @Override

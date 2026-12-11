@@ -84,7 +84,7 @@ public class VersionBridgeImpl implements VersionBridge {
     }
 
     @Override
-    public BlockBehaviour.Properties createSlabBlockProperties() {
+    public BlockBehaviour.Properties createSlabBlockProperties(String namespace, String path) {
         return BlockBehaviour.Properties.of()
             .strength(1.5F, 6.0F)
             .lightLevel(state -> state.getValue(com.itmecasey.slabanything.common.SlabAnythingBlock.LIGHT))
@@ -92,7 +92,7 @@ public class VersionBridgeImpl implements VersionBridge {
     }
 
     @Override
-    public Item.Properties createSlabItemProperties() {
+    public Item.Properties createSlabItemProperties(String namespace, String path) {
         return new Item.Properties();
     }
 

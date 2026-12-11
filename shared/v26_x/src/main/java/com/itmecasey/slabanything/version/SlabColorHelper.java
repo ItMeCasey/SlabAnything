@@ -53,14 +53,21 @@ public final class SlabColorHelper {
             if (!SlabEligibilityCache.getConfig().inheritBiomeTint || level == null || pos == null) {
                 return -1;
             }
-            BlockEntity be = level.getBlockEntity(pos);
-            if (!(be instanceof AbstractSlabBlockEntity slabBe)) {
+            if (!(state.getBlock() instanceof SlabAnythingBlock slabBlock)) {
                 return -1;
             }
             SlabType type = state.hasProperty(SlabAnythingBlock.TYPE) ? state.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
-            BlockState sourceState = forTop
-                ? slabBe.getTopState()
-                : (type == SlabType.TOP ? slabBe.getTopState() : slabBe.getBottomState());
+            BlockState sourceState = slabBlock.getSourceBlock().defaultBlockState();
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof AbstractSlabBlockEntity slabBe) {
+                if (forTop && !slabBe.getTopBlockId().isEmpty()) {
+                    sourceState = slabBe.getTopState();
+                } else if (!forTop && type == SlabType.TOP && !slabBe.getTopBlockId().isEmpty()) {
+                    sourceState = slabBe.getTopState();
+                } else if (!forTop && !slabBe.getBottomBlockId().isEmpty()) {
+                    sourceState = slabBe.getBottomState();
+                }
+            }
 
             BlockTintSource src = Minecraft.getInstance().getBlockColors().getTintSource(sourceState, 0);
             return src != null ? src.colorInWorld(sourceState, level, pos) : -1;

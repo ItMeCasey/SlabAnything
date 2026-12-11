@@ -2,7 +2,6 @@ package com.itmecasey.slabanything.common;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,44 +19,47 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Universal slab item storing the source block ID in a DataComponent.
+ * Per-block slab item bound to its own SlabAnythingBlock and source Block.
  */
 public class SlabAnythingItem extends Item {
+    private final SlabAnythingBlock slabBlock;
 
-    public SlabAnythingItem(Properties properties) {
+    public SlabAnythingItem(SlabAnythingBlock slabBlock, Properties properties) {
         super(properties);
+        this.slabBlock = slabBlock;
+    }
+
+    public SlabAnythingBlock getSlabBlock() {
+        return slabBlock;
+    }
+
+    public Block getSourceBlock() {
+        return slabBlock.getSourceBlock();
     }
 
     public static ItemStack createStack(String blockId, int count) {
-        ItemStack stack = new ItemStack(ModObjects.SLAB_ITEM.get(), count);
-        if (blockId != null && !blockId.isEmpty()) {
-            DataComponentType<String> comp = ModObjects.SLAB_BLOCK_COMPONENT.get();
-            stack.set(comp, blockId);
+        if (blockId == null || blockId.isEmpty()) {
+            return ItemStack.EMPTY;
         }
-        return stack;
+        Block block = VersionBridge.INSTANCE.getBlockById(blockId);
+        return block == Blocks.AIR ? ItemStack.EMPTY : createStack(block, count);
     }
 
-    public static ItemStack createStack(Block block, int count) {
-        return createStack(VersionBridge.INSTANCE.getBlockId(block), count);
-    }
-
-    public static String getSourceBlockId(ItemStack stack) {
-        if (stack.isEmpty() || ModObjects.SLAB_BLOCK_COMPONENT == null) {
-            return "minecraft:stone";
-        }
-        String id = stack.get(ModObjects.SLAB_BLOCK_COMPONENT.get());
-        return (id == null || id.isEmpty()) ? "minecraft:stone" : id;
+    public static ItemStack createStack(Block sourceBlock, int count) {
+        SlabAnythingItem item = ModObjects.SLAB_ITEMS.get(sourceBlock);
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, count);
     }
 
     public static Block getSourceBlock(ItemStack stack) {
-        Block block = VersionBridge.INSTANCE.getBlockById(getSourceBlockId(stack));
-        return block == Blocks.AIR ? Blocks.STONE : block;
+        if (!stack.isEmpty() && stack.getItem() instanceof SlabAnythingItem slabItem) {
+            return slabItem.getSourceBlock();
+        }
+        return Blocks.STONE;
     }
 
     @Override
     public Component getName(ItemStack stack) {
-        Block source = getSourceBlock(stack);
-        return Component.translatable("item.slabanything.slab_named", source.getName());
+        return Component.translatable("item.slabanything.slab_named", getSourceBlock().getName());
     }
 
     @Override
@@ -67,28 +69,28 @@ public class SlabAnythingItem extends Item {
         Direction face = context.getClickedFace();
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
-        String sourceId = getSourceBlockId(stack);
-        Block sourceBlock = getSourceBlock(stack);
+        Block sourceBlock = getSourceBlock();
+        String sourceId = VersionBridge.INSTANCE.getBlockId(sourceBlock);
 
-        if (!SlabEligibilityCache.isEligible(sourceBlock) && !sourceId.equals("minecraft:stone")) {
+        if (!SlabEligibilityCache.isEligible(sourceBlock)) {
             return InteractionResult.FAIL;
         }
 
         BlockState clickedState = level.getBlockState(clickedPos);
-        if (clickedState.is(ModObjects.SLAB_BLOCK.get())) {
+        if (clickedState.getBlock() instanceof SlabAnythingBlock existingBlock) {
             SlabType existingType = clickedState.getValue(SlabAnythingBlock.TYPE);
             if ((existingType == SlabType.BOTTOM && face == Direction.UP)
                 || (existingType == SlabType.TOP && face == Direction.DOWN)) {
-                return tryMergeDouble(level, clickedPos, clickedState, existingType, sourceId, sourceBlock, player, stack);
+                return tryMergeDouble(level, clickedPos, clickedState, existingBlock, existingType, sourceId, sourceBlock, player, stack);
             }
         }
 
         BlockPos placePos = clickedState.canBeReplaced(new BlockPlaceContext(context)) ? clickedPos : clickedPos.relative(face);
         BlockState existingAtPlace = level.getBlockState(placePos);
-        if (existingAtPlace.is(ModObjects.SLAB_BLOCK.get())) {
+        if (existingAtPlace.getBlock() instanceof SlabAnythingBlock existingBlock) {
             SlabType existingType = existingAtPlace.getValue(SlabAnythingBlock.TYPE);
             if (existingType != SlabType.DOUBLE) {
-                return tryMergeDouble(level, placePos, existingAtPlace, existingType, sourceId, sourceBlock, player, stack);
+                return tryMergeDouble(level, placePos, existingAtPlace, existingBlock, existingType, sourceId, sourceBlock, player, stack);
             }
             return InteractionResult.FAIL;
         }
@@ -108,7 +110,7 @@ public class SlabAnythingItem extends Item {
             ? Math.max(0, Math.min(15, VersionBridge.INSTANCE.getLightEmission(sourceBlock.defaultBlockState())))
             : 0;
 
-        BlockState newState = ModObjects.SLAB_BLOCK.get().defaultBlockState()
+        BlockState newState = slabBlock.defaultBlockState()
             .setValue(SlabAnythingBlock.TYPE, placeType)
             .setValue(SlabAnythingBlock.WATERLOGGED, fluid.getType() == Fluids.WATER)
             .setValue(SlabAnythingBlock.LIGHT, light);
@@ -122,7 +124,7 @@ public class SlabAnythingItem extends Item {
                     slabBe.setBlocks("", sourceId);
                 }
             }
-            playPlaceSound(level, placePos, sourceBlock, player);
+            VersionBridge.INSTANCE.playPlaceSound(level, placePos, sourceBlock, player);
             if (player == null || !player.isCreative()) {
                 stack.shrink(1);
             }
@@ -131,40 +133,39 @@ public class SlabAnythingItem extends Item {
     }
 
     private InteractionResult tryMergeDouble(
-        Level level, BlockPos pos, BlockState existingState, SlabType existingType,
-        String sourceId, Block sourceBlock, Player player, ItemStack stack
+        Level level, BlockPos pos, BlockState existingState, SlabAnythingBlock existingBlock,
+        SlabType existingType, String sourceId, Block sourceBlock, Player player, ItemStack stack
     ) {
-        if (!(level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe)) {
-            return InteractionResult.FAIL;
-        }
-        String existingId = existingType == SlabType.BOTTOM ? slabBe.getBottomBlockId() : slabBe.getTopBlockId();
-        if (!SlabEligibilityCache.getConfig().allowMixedDoubleSlabs && !existingId.equals(sourceId)) {
+        boolean isSame = existingBlock.getSourceBlock() == sourceBlock;
+        if (!SlabEligibilityCache.getConfig().allowMixedDoubleSlabs && !isSame) {
             return InteractionResult.FAIL;
         }
 
         if (!level.isClientSide()) {
-            if (existingType == SlabType.BOTTOM) {
-                slabBe.setTopBlockId(sourceId);
-            } else {
-                slabBe.setBottomBlockId(sourceId);
+            String existingId = VersionBridge.INSTANCE.getBlockId(existingBlock.getSourceBlock());
+            if (level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe) {
+                if (existingType == SlabType.BOTTOM) {
+                    slabBe.setBlocks(existingId, sourceId);
+                } else {
+                    slabBe.setBlocks(sourceId, existingId);
+                }
             }
-            int light = SlabAnythingBlock.computeLightLevel(
-                existingState.setValue(SlabAnythingBlock.TYPE, SlabType.DOUBLE), level, pos
+            int light = Math.max(
+                existingState.getValue(SlabAnythingBlock.LIGHT),
+                SlabEligibilityCache.getConfig().inheritLightLevel
+                    ? Math.max(0, Math.min(15, VersionBridge.INSTANCE.getLightEmission(sourceBlock.defaultBlockState())))
+                    : 0
             );
             BlockState doubleState = existingState
                 .setValue(SlabAnythingBlock.TYPE, SlabType.DOUBLE)
                 .setValue(SlabAnythingBlock.WATERLOGGED, false)
                 .setValue(SlabAnythingBlock.LIGHT, light);
             level.setBlock(pos, doubleState, Block.UPDATE_ALL);
-            playPlaceSound(level, pos, sourceBlock, player);
+            VersionBridge.INSTANCE.playPlaceSound(level, pos, sourceBlock, player);
             if (player == null || !player.isCreative()) {
                 stack.shrink(1);
             }
         }
         return InteractionResult.SUCCESS;
-    }
-
-    private static void playPlaceSound(Level level, BlockPos pos, Block sourceBlock, Player player) {
-        VersionBridge.INSTANCE.playPlaceSound(level, pos, sourceBlock, player);
     }
 }

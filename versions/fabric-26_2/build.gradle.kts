@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("net.fabricmc.fabric-loom") version "1.20.1"
 }
 

@@ -49,6 +49,50 @@ public final class SlabEligibility {
         };
     }
 
+    /**
+     * Registration-time check (before datapack tags are loaded).
+     */
+    public static boolean isEligibleForRegistration(SlabConfig config, BlockMetadata meta) {
+        if (config == null || meta == null || meta.isAir() || MOD_ID.equals(meta.modId())) {
+            return false;
+        }
+        if (config.excludeNonFullBlocks && !meta.isFullCube()) {
+            return false;
+        }
+        if (config.excludeBlockEntities && meta.hasBlockEntity()) {
+            return false;
+        }
+        if (config.excludeUnbreakable && meta.isUnbreakable()) {
+            return false;
+        }
+        if (config.skipExistingSlabs && meta.hasExistingSlab()) {
+            return false;
+        }
+        boolean matchesIdFilter = matchesIdFilter(config, meta);
+        return switch (config.filterMode) {
+            case BLACKLIST -> !matchesIdFilter;
+            case WHITELIST -> matchesIdFilter || (config.tagList != null && !config.tagList.isEmpty());
+        };
+    }
+
+    private static boolean matchesIdFilter(SlabConfig config, BlockMetadata meta) {
+        if (config.modList != null) {
+            for (String mod : config.modList) {
+                if (mod != null && mod.trim().equalsIgnoreCase(meta.modId())) {
+                    return true;
+                }
+            }
+        }
+        if (config.blockList != null) {
+            for (String block : config.blockList) {
+                if (block != null && block.trim().equalsIgnoreCase(meta.blockId())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean matchesAnyFilter(SlabConfig config, BlockMetadata meta) {
         if (config.modList != null) {
             for (String mod : config.modList) {

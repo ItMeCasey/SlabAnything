@@ -1,7 +1,8 @@
 package com.itmecasey.slabanything.common;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -25,7 +26,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Universal slab block that can represent any eligible block in bottom, top, or mixed-double form.
+ * Universal slab block bound to a specific source block, with optional BlockEntity
+ * for mixed double slabs.
  */
 public abstract class SlabAnythingBlock extends Block implements EntityBlock, SimpleWaterloggedBlock {
     public static final EnumProperty<SlabType> TYPE = BlockStateProperties.SLAB_TYPE;
@@ -35,12 +37,24 @@ public abstract class SlabAnythingBlock extends Block implements EntityBlock, Si
     protected static final VoxelShape BOTTOM_AABB = Block.box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
     protected static final VoxelShape TOP_AABB = Block.box(0.0, 8.0, 0.0, 16.0, 16.0, 16.0);
 
-    protected SlabAnythingBlock(Properties properties) {
+    private final Block sourceBlock;
+
+    protected SlabAnythingBlock(Properties properties, Block sourceBlock) {
         super(properties);
+        this.sourceBlock = sourceBlock;
         registerDefaultState(defaultBlockState()
             .setValue(TYPE, SlabType.BOTTOM)
             .setValue(WATERLOGGED, false)
             .setValue(LIGHT, 0));
+    }
+
+    public Block getSourceBlock() {
+        return sourceBlock;
+    }
+
+    @Override
+    public MutableComponent getName() {
+        return Component.translatable("block.slabanything.slab_named", sourceBlock.getName());
     }
 
     @Override
@@ -72,11 +86,6 @@ public abstract class SlabAnythingBlock extends Block implements EntityBlock, Si
     }
 
     @Override
-    public float getExplosionResistance() {
-        return super.getExplosionResistance();
-    }
-
-    @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide() && SlabEligibilityCache.getConfig().inheritPhysics) {
@@ -100,21 +109,23 @@ public abstract class SlabAnythingBlock extends Block implements EntityBlock, Si
 
     public static List<ItemStack> collectSlabDrops(BlockState state, BlockGetter level, BlockPos pos) {
         List<ItemStack> drops = new ArrayList<>();
+        SlabType type = state.getValue(TYPE);
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof AbstractSlabBlockEntity slabBe)) {
+        if (be instanceof AbstractSlabBlockEntity slabBe
+            && (!slabBe.getBottomBlockId().isEmpty() || !slabBe.getTopBlockId().isEmpty())) {
+            if ((type == SlabType.BOTTOM || type == SlabType.DOUBLE) && !slabBe.getBottomBlockId().isEmpty()) {
+                drops.add(SlabAnythingItem.createStack(slabBe.getBottomBlockId(), 1));
+            }
+            if ((type == SlabType.TOP || type == SlabType.DOUBLE) && !slabBe.getTopBlockId().isEmpty()) {
+                drops.add(SlabAnythingItem.createStack(slabBe.getTopBlockId(), 1));
+            }
             return drops;
         }
-        SlabType type = state.getValue(TYPE);
-        if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-            String bottomId = slabBe.getBottomBlockId();
-            if (!bottomId.isEmpty()) {
-                drops.add(SlabAnythingItem.createStack(bottomId, 1));
-            }
-        }
-        if (type == SlabType.TOP || type == SlabType.DOUBLE) {
-            String topId = slabBe.getTopBlockId();
-            if (!topId.isEmpty()) {
-                drops.add(SlabAnythingItem.createStack(topId, 1));
+        if (state.getBlock() instanceof SlabAnythingBlock slabBlock) {
+            int count = (type == SlabType.DOUBLE) ? 2 : 1;
+            ItemStack stack = SlabAnythingItem.createStack(slabBlock.getSourceBlock(), count);
+            if (!stack.isEmpty()) {
+                drops.add(stack);
             }
         }
         return drops;
@@ -124,30 +135,40 @@ public abstract class SlabAnythingBlock extends Block implements EntityBlock, Si
         if (!SlabEligibilityCache.getConfig().inheritLightLevel) {
             return 0;
         }
-        BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof AbstractSlabBlockEntity slabBe)) {
-            return 0;
-        }
         SlabType type = state.getValue(TYPE);
-        int light = 0;
-        if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-            light = Math.max(light, VersionBridge.INSTANCE.getLightEmission(slabBe.getBottomState()));
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be instanceof AbstractSlabBlockEntity slabBe
+            && (!slabBe.getBottomBlockId().isEmpty() || !slabBe.getTopBlockId().isEmpty())) {
+            int light = 0;
+            if ((type == SlabType.BOTTOM || type == SlabType.DOUBLE) && !slabBe.getBottomBlockId().isEmpty()) {
+                light = Math.max(light, VersionBridge.INSTANCE.getLightEmission(slabBe.getBottomState()));
+            }
+            if ((type == SlabType.TOP || type == SlabType.DOUBLE) && !slabBe.getTopBlockId().isEmpty()) {
+                light = Math.max(light, VersionBridge.INSTANCE.getLightEmission(slabBe.getTopState()));
+            }
+            return Math.max(0, Math.min(15, light));
         }
-        if (type == SlabType.TOP || type == SlabType.DOUBLE) {
-            light = Math.max(light, VersionBridge.INSTANCE.getLightEmission(slabBe.getTopState()));
+        if (state.getBlock() instanceof SlabAnythingBlock slabBlock) {
+            return Math.max(0, Math.min(15, VersionBridge.INSTANCE.getLightEmission(slabBlock.getSourceBlock().defaultBlockState())));
         }
-        return Math.max(0, Math.min(15, light));
+        return 0;
     }
 
     public static BlockState getPrimarySourceState(BlockState state, BlockGetter level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof AbstractSlabBlockEntity slabBe)) {
-            return null;
+        if (be instanceof AbstractSlabBlockEntity slabBe
+            && (!slabBe.getBottomBlockId().isEmpty() || !slabBe.getTopBlockId().isEmpty())) {
+            SlabType type = state.getValue(TYPE);
+            if (type == SlabType.TOP && !slabBe.getTopBlockId().isEmpty()) {
+                return slabBe.getTopState();
+            }
+            if (!slabBe.getBottomBlockId().isEmpty()) {
+                return slabBe.getBottomState();
+            }
         }
-        SlabType type = state.getValue(TYPE);
-        if (type == SlabType.TOP) {
-            return slabBe.getTopState();
+        if (state.getBlock() instanceof SlabAnythingBlock slabBlock) {
+            return slabBlock.getSourceBlock().defaultBlockState();
         }
-        return slabBe.getBottomState();
+        return null;
     }
 }
