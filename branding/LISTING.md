@@ -1,6 +1,6 @@
 # CurseForge Listing Kit — Slab Anything
 
-- **Project ID**: `PENDING_CURSEFORGE_PROJECT_ID`
+- **Project ID**: `1868513`
 - **Name**: Slab Anything
 - **Slug**: `slab-anything`
 - **Logo**: `branding/icon/icon_512.png`
