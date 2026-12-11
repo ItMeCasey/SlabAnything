@@ -89,9 +89,4 @@ public final class SlabAwareBlockView implements BlockAndTintGetter {
     public LevelLightEngine getLightEngine() {
         return delegate.getLightEngine();
     }
-
-    @Override
-    public float getShade(Direction dir, boolean shade) {
-        return delegate.getShade(dir, shade);
-    }
 }
