@@ -6,6 +6,7 @@ import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
 import com.itmecasey.slabanything.common.SmwtiCompat;
 import com.itmecasey.slabanything.core.UvMath;
+import com.itmecasey.slabanything.version.SlabAwareBlockView;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabItemModel;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
@@ -78,10 +79,10 @@ public final class ForgeClientHelper {
             SlabType type = selfState.hasProperty(SlabAnythingBlock.TYPE) ? selfState.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
             BlockState s = sourceBlock.defaultBlockState();
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-                addHalfParts(s, UvMath.Half.BOTTOM, 0, rand, parts);
+                addHalfParts(null, null, s, UvMath.Half.BOTTOM, 0, rand, parts);
             }
             if (type == SlabType.TOP || type == SlabType.DOUBLE) {
-                addHalfParts(s, UvMath.Half.TOP, 0, rand, parts);
+                addHalfParts(null, null, s, UvMath.Half.TOP, 0, rand, parts);
             }
         }
 
@@ -108,19 +109,23 @@ public final class ForgeClientHelper {
                 if (!slabBe.getTopBlockId().isEmpty()) top = slabBe.getTopState();
             }
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
-                addHalfParts(bottom, UvMath.Half.BOTTOM, 0, rand, parts);
+                addHalfParts(level, pos, bottom, UvMath.Half.BOTTOM, 0, rand, parts);
             }
             if (type == SlabType.TOP || type == SlabType.DOUBLE) {
                 int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_INDEX : 0;
-                addHalfParts(top, UvMath.Half.TOP, tintOffset, rand, parts);
+                addHalfParts(level, pos, top, UvMath.Half.TOP, tintOffset, rand, parts);
             }
         }
 
-        private static void addHalfParts(BlockState sourceState, UvMath.Half half, int tintOffset,
+        private static void addHalfParts(BlockAndTintGetter level, BlockPos pos, BlockState sourceState, UvMath.Half half, int tintOffset,
                                          RandomSource rand, List<BlockStateModelPart> out) {
             BlockStateModel sourceModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceState);
             List<BlockStateModelPart> sourceParts = new ArrayList<>();
-            sourceModel.collectParts(rand, sourceParts);
+            if (level != null && pos != null) {
+                sourceModel.collectParts(new SlabAwareBlockView(level, sourceState, half), pos, sourceState, rand, sourceParts);
+            } else {
+                sourceModel.collectParts(rand, sourceParts);
+            }
             for (BlockStateModelPart part : sourceParts) {
                 out.add(new SlicedPart(part, half, tintOffset));
             }
