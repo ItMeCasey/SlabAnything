@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "slabanything",
+  "version": "${version}",
+  "name": "Slab Anything",
+  "description": "Turn any block into a slab with dynamic lower/upper half textures, mixed double slabs, and robust mod/block filtering.",
+  "authors": [
+    "ItMeCasey"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "mixins": [
+    "slabanything.mixins.json"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.itmecasey.slabanything.fabric.SlabAnythingFabric"
+    ],
+    "client": [
+      "com.itmecasey.slabanything.fabric.SlabAnythingFabricClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "fabric-api": "*"
+  }
+}

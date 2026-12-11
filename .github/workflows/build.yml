@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    name: Test & Build Combined JARs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run core tests & build combined loader JARs
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test buildCombinedJars --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slabanything-combined-jars
+          path: build/libs/SlabAnything-*.jar
+          if-no-files-found: error

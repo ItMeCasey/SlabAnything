@@ -1,0 +1,10 @@
+name: Feature Request
+description: Suggest a new highlight style, storage integration, or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: feature
+    attributes:
+      label: Describe your idea
+    validations:
+      required: true

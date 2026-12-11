@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.itmecasey.slabanything.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "StonecutterMenuMixin"
+  ],
+  "client": [
+    "ItemModelsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

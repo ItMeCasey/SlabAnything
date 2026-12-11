@@ -1,0 +1,48 @@
+name: Storage or viewer compatibility
+description: Request support for a 3rd-party storage mod, mass-storage network, or recipe viewer ghost item.
+title: "[Compat] "
+labels: ["compat"]
+body:
+  - type: input
+    id: mod_name
+    attributes:
+      label: Mod name & link
+      placeholder: e.g. Functional Storage / Tom's Simple Storage (CurseForge or Modrinth URL)
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type of integration
+      options:
+        - 3rd-party container / drawer / backpack
+        - Mass-storage network / terminal
+        - Recipe viewer / ghost item overlay
+    validations:
+      required: true
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      options:
+        - "26.3"
+        - "26.2"
+        - "26.1.2"
+        - "1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options:
+        - Fabric
+        - Forge
+        - NeoForge
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: How it behaves right now
+      description: Does Ctrl+F find nothing, highlight the wrong block, or miss ghost items?

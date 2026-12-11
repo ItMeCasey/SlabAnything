@@ -1,0 +1,150 @@
+package com.itmecasey.slabanything.forge;
+
+import com.itmecasey.slabanything.common.AbstractSlabBlockEntity;
+import com.itmecasey.slabanything.common.ModObjects;
+import com.itmecasey.slabanything.common.SlabAnythingBlock;
+import com.itmecasey.slabanything.common.SlabAnythingItem;
+import com.itmecasey.slabanything.version.SlabColorHelper;
+import com.itmecasey.slabanything.core.UvMath;
+import com.itmecasey.slabanything.version.SlabQuadSlicer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraftforge.client.ChunkRenderTypeSet;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.model.BakedModelWrapper;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelProperty;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class ForgeClientHelper {
+    private static final ModelProperty<BlockState> BOTTOM_PROP = new ModelProperty<>();
+    private static final ModelProperty<BlockState> TOP_PROP = new ModelProperty<>();
+
+    private ForgeClientHelper() {}
+
+    public static void initClient(FMLJavaModLoadingContext context) {
+        IEventBus modBus = context.getModEventBus();
+        modBus.addListener(ForgeClientHelper::onBlockColors);
+        modBus.addListener(ForgeClientHelper::onItemColors);
+        modBus.addListener(ForgeClientHelper::onModifyBakingResult);
+    }
+
+    private static void onBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register(SlabColorHelper::getBlockColor, ModObjects.SLAB_BLOCK.get());
+    }
+
+    private static void onItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(SlabColorHelper::getItemColor, ModObjects.SLAB_ITEM.get());
+    }
+
+    private static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        for (ModelResourceLocation mrl : event.getModels().keySet()) {
+            ResourceLocation id = mrl.id();
+            if (id.getNamespace().equals(ModObjects.MOD_ID) && id.getPath().equals("slab")) {
+                BakedModel original = event.getModels().get(mrl);
+                event.getModels().put(mrl, new SlabBakedModel(original));
+            }
+        }
+    }
+
+    private static final class SlabBakedModel extends BakedModelWrapper<BakedModel> {
+        private final ItemOverrides overrides = new ItemOverrides() {
+            @Override
+            public BakedModel resolve(BakedModel model, ItemStack stack, ClientLevel level, LivingEntity entity, int seed) {
+                BlockState sourceState = SlabAnythingItem.getSourceBlock(stack).defaultBlockState();
+                return new SlabItemBakedModel(originalModel, sourceState);
+            }
+        };
+
+        SlabBakedModel(BakedModel original) {
+            super(original);
+        }
+
+        @Override
+        public ItemOverrides getOverrides() {
+            return overrides;
+        }
+
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
+            if (level.getBlockEntity(pos) instanceof AbstractSlabBlockEntity slabBe) {
+                return ModelData.builder()
+                    .with(BOTTOM_PROP, slabBe.getBottomState())
+                    .with(TOP_PROP, slabBe.getTopState())
+                    .build();
+            }
+            return modelData;
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
+            return ChunkRenderTypeSet.of(RenderType.translucent());
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType renderType) {
+            if (state == null || !state.hasProperty(SlabAnythingBlock.TYPE)) {
+                return super.getQuads(state, side, rand, data, renderType);
+            }
+            SlabType type = state.getValue(SlabAnythingBlock.TYPE);
+            List<BakedQuad> out = new ArrayList<>();
+
+            if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
+                BlockState bottom = data.get(BOTTOM_PROP);
+                if (bottom != null) {
+                    BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(bottom);
+                    out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(bottom, side, rand, ModelData.EMPTY, renderType), UvMath.Half.BOTTOM, 0));
+                }
+            }
+            if (type == SlabType.TOP || type == SlabType.DOUBLE) {
+                BlockState top = data.get(TOP_PROP);
+                if (top != null) {
+                    BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(top);
+                    int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_OFFSET : 0;
+                    out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(top, side, rand, ModelData.EMPTY, renderType), UvMath.Half.TOP, tintOffset));
+                }
+            }
+            return out;
+        }
+    }
+
+    private static final class SlabItemBakedModel extends BakedModelWrapper<BakedModel> {
+        private final BlockState sourceState;
+
+        SlabItemBakedModel(BakedModel original, BlockState sourceState) {
+            super(original);
+            this.sourceState = sourceState;
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType renderType) {
+            BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(sourceState);
+            return SlabQuadSlicer.sliceQuads(m.getQuads(sourceState, side, rand, ModelData.EMPTY, renderType), UvMath.Half.BOTTOM, 0);
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand) {
+            BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(sourceState);
+            return SlabQuadSlicer.sliceQuads(m.getQuads(sourceState, side, rand), UvMath.Half.BOTTOM, 0);
+        }
+    }
+}

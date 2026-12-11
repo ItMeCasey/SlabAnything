@@ -1,0 +1,11 @@
+modLoader="javafml"
+loaderVersion="[52,)"
+license="MIT"
+
+[[mods]]
+modId="slabanything"
+version="${version}"
+displayName="Slab Anything"
+displayURL="https://itmecasey.com/wiki/slabanything/"
+authors="ItMeCasey"
+description='''Turn any block into a slab with dynamic lower/upper half textures, mixed double slabs, and robust mod/block filtering.'''
