@@ -1,5 +1,5 @@
-"""Draws the Slab Anything icon as 32x32 pixel art (a split glowing-cyan half-slab block)
-in the standard ItMeCasey dark-slate + cyan frame.
+"""Draws the Slab Anything icon as 32x32 pixel art: two isometric slabs
+separated by a clean gap inside the standard ItMeCasey dark-slate + cyan frame.
 
 Run from the repository root: python branding/source/make_icon.py
 Writes branding/icon/icon_<size>.png and branding/icon/icon.svg.
@@ -44,50 +44,64 @@ for y in range(N):
             px[y][x] = BG_TOP if y < N // 2 else BG_EDGE
 
 
-def stamp(rows, pal, x0, y0):
-    for j, row in enumerate(rows):
-        for i, ch in enumerate(row):
-            if ch in pal:
-                put(x0 + i, y0 + j, pal[ch])
+def draw_iso_slab(cx, top_y, half_w, height, col_outline, col_top, col_top_hi, col_left, col_right):
+    """Draws a crisp 2:1 isometric slab centered at cx with top vertex at top_y."""
+    half_h = half_w // 2
+    interior = set()
+
+    # 1) Draw vertical front-left & front-right faces first (below the front edges of the top diamond)
+    for dy in range(half_h, 2 * half_h + 1):
+        span = half_w - (dy - half_h) * 2
+        y_edge = top_y + dy
+        for h in range(1, height + 1):
+            y = y_edge + h
+            for dx in range(-span, 0):
+                interior.add((cx + dx, y))
+                put(cx + dx, y, col_left)
+            for dx in range(0, span + 1):
+                interior.add((cx + dx, y))
+                put(cx + dx, y, col_right)
+
+    # 2) Draw the top diamond face on top, with a bright 1px front-edge bevel
+    for dy in range(0, 2 * half_h + 1):
+        span = half_w - abs(dy - half_h) * 2
+        y = top_y + dy
+        is_front_edge = dy >= half_h
+        for dx in range(-span, span + 1):
+            x = cx + dx
+            interior.add((x, y))
+            on_front_rim = is_front_edge and (abs(dx) >= span - 1)
+            if on_front_rim:
+                put(x, y, col_top_hi)
+            else:
+                put(x, y, col_top)
+
+    # 3) Crisp 1px pixel outline around the silhouette
+    for (x, y) in list(interior):
+        is_border = any((x + dx, y + dy) not in interior for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if is_border:
+            put(x, y, col_outline)
 
 
-# Isometric-style split block: floating upper cyan-rimmed slab + solid lower stone/wood slab
-ART = [
-    ".......CCCCCCCCCC.......",
-    ".....CCLLLLLLLLLLCC.....",
-    "...CCLLLLLLLLLLLLLLCC...",
-    "..CLLLLLLLLLLLLLLLLLLC..",
-    "..CddddddddddddddddddC..",
-    "..CdWWWWWWWWWWWWWWWWdC..",
-    "..CdWbbbbbbbbbbbbbbWdC..",
-    "..CddddddddddddddddddC..",
-    "...CCddddddddddddddCC...",
-    ".....CCCCCCCCCCCCCC.....",
-    "........................",
-    "....CCCCCCCCCCCCCCCC....",
-    "..CCttttttttttttttttCC..",
-    ".CttttttttttttttttttttC.",
-    ".CddddddddddddddddddddC.",
-    ".CdSSSSSSSSSSSSSSSSSSdC.",
-    ".CdSssssssssssssssssSdC.",
-    ".CdSssssssssssssssssSdC.",
-    ".CdSssssssssssssssssSdC.",
-    ".CddddddddddddddddddddC.",
-    "..CCCCCCCCCCCCCCCCCCCC..",
-]
+# Bottom isometric slab (stone/slate)
+draw_iso_slab(
+    cx=16, top_y=18, half_w=7, height=5,
+    col_outline=(16, 14, 24),
+    col_top=(148, 158, 184),
+    col_top_hi=(196, 206, 230),
+    col_left=(96, 104, 128),
+    col_right=(64, 70, 90),
+)
 
-PAL = {
-    "C": (46, 196, 214),    # glowing cyan outline
-    "L": (180, 246, 255),   # bright cyan top highlight
-    "d": (16, 14, 24),      # dark pixel border
-    "W": (184, 130, 72),    # warm wood highlight
-    "b": (146, 98, 50),     # wood body
-    "t": (140, 152, 176),   # stone top highlight
-    "S": (110, 120, 142),   # stone body highlight
-    "s": (82, 90, 110),     # stone body
-}
-
-stamp(ART, PAL, 4, 5)
+# Top isometric slab (glowing cyan) separated by a clean gap above the bottom slab
+draw_iso_slab(
+    cx=16, top_y=3, half_w=7, height=5,
+    col_outline=(16, 14, 24),
+    col_top=(64, 214, 232),
+    col_top_hi=(196, 250, 255),
+    col_left=(34, 152, 174),
+    col_right=(22, 104, 124),
+)
 
 # Corner highlight ticks
 for (x, y) in [(3, 3), (4, 3), (3, 4), (28, 3), (27, 3), (28, 4), (3, 28), (4, 28), (3, 27), (28, 28), (27, 28), (28, 27)]:
@@ -104,7 +118,6 @@ for size in (32, 128, 256, 512, 1024):
     resized = base.resize((size, size), Image.NEAREST)
     resized.save(OUT / f"icon_{size}.png", optimize=True)
 
-# Also write crisp SVG
 rects = []
 for y in range(N):
     for x in range(N):
@@ -117,4 +130,4 @@ svg = (
     + "\n</svg>\n"
 )
 (OUT / "icon.svg").write_text(svg, encoding="utf-8")
-print("Generated icons in", OUT)
+print("Generated isometric icons in", OUT)
