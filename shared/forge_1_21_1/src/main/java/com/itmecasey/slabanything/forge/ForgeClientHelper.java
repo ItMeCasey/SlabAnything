@@ -4,6 +4,7 @@ import com.itmecasey.slabanything.common.AbstractSlabBlockEntity;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
+import com.itmecasey.slabanything.common.SmwtiCompat;
 import com.itmecasey.slabanything.core.UvMath;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
@@ -44,6 +45,7 @@ public final class ForgeClientHelper {
     private ForgeClientHelper() {}
 
     public static void initClient(FMLJavaModLoadingContext context) {
+        SmwtiCompat.initClient();
         IEventBus modBus = context.getModEventBus();
         modBus.addListener(ForgeClientHelper::onBlockColors);
         modBus.addListener(ForgeClientHelper::onItemColors);

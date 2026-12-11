@@ -4,6 +4,7 @@ import com.itmecasey.slabanything.common.AbstractSlabBlockEntity;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
+import com.itmecasey.slabanything.common.SmwtiCompat;
 import com.itmecasey.slabanything.core.UvMath;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
@@ -40,6 +41,7 @@ public final class FabricClientHelper {
     private FabricClientHelper() {}
 
     public static void initClient() {
+        SmwtiCompat.initClient();
         Block[] allSlabs = ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]);
         if (allSlabs.length > 0) {
             ColorProviderRegistry.BLOCK.register(SlabColorHelper::getBlockColor, allSlabs);
