@@ -59,16 +59,30 @@ jobs:
               headers={"X-Api-Token": token},
           )
           versions = json.loads(urllib.request.urlopen(req).read().decode())
-          by_name = {v["name"]: v["id"] for v in versions}
+          mc_by_name = {
+              v["name"]: v["id"] for v in versions
+              if v.get("gameVersionTypeID") not in (1, 2, 615, 68441)
+          }
+          java_by_name = {
+              v["name"]: v["id"] for v in versions
+              if v.get("gameVersionTypeID") == 2
+          }
+          loader_by_name = {
+              v["name"]: v["id"] for v in versions
+              if v.get("gameVersionTypeID") == 68441
+          }
 
           common_versions = [
-              by_name[n] for n in ("1.21.1", "26.1.2", "26.2", "26.3", "26.4", "Java 21", "Java 25")
-              if n in by_name
+              mc_by_name[n] for n in ("1.21.1", "26.1.2", "26.2", "26.3", "26.4")
+              if n in mc_by_name
+          ] + [
+              java_by_name[n] for n in ("Java 21", "Java 25")
+              if n in java_by_name
           ]
           loader_map = {
-              "fabric": by_name.get("Fabric"),
-              "neoforge": by_name.get("NeoForge"),
-              "forge": by_name.get("Forge"),
+              "fabric": loader_by_name.get("Fabric"),
+              "neoforge": loader_by_name.get("NeoForge"),
+              "forge": loader_by_name.get("Forge"),
           }
 
           for jar in sorted(glob.glob("build/libs/SlabAnything-*.jar")):
