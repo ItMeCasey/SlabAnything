@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Test & Build Combined JARs
+    name: Test & Build release JARs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,13 +24,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Run core tests & build combined loader JARs
+      - name: Run core tests & build release JARs
         run: |
           chmod +x gradlew
-          ./gradlew :core:test buildCombinedJars --console=plain
+          ./gradlew :core:test buildReleaseJars --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
           name: slabanything-combined-jars
-          path: build/libs/SlabAnything-*.jar
+          path: build/release/*.jar
           if-no-files-found: error
