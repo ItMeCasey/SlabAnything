@@ -47,23 +47,8 @@ tasks.register<Jar>("buildCombinedFabricJar") {
     archiveVersion.set(modVersionStr)
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-    dependsOn(
-        ":core:jar",
-        ":versions:fabric-1_21_1:remapJar",
-        ":versions:fabric-26_1_2:jar",
-        ":versions:fabric-26_2:jar",
-        ":versions:fabric-26_3:jar",
-        ":versions:fabric-26_4:jar"
-    )
-
-    from(zipTree(project(":core").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
-    from(zipTree(project(":versions:fabric-1_21_1").tasks.named("remapJar").map { (it as org.gradle.jvm.tasks.Jar).archiveFile.get() }))
-    from(zipTree(project(":versions:fabric-26_1_2").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
-    from(zipTree(project(":versions:fabric-26_2").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
-    from(zipTree(project(":versions:fabric-26_3").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
-    from(zipTree(project(":versions:fabric-26_4").tasks.named<Jar>("jar").flatMap { it.archiveFile }))
 }
+apply(from = "gradle/fabric-universal.gradle")
 
 tasks.register<Jar>("buildCombinedNeoForgeJar") {
     group = "build"
