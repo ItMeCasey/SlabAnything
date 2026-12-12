@@ -140,8 +140,8 @@ public final class NeoForgeClientHelper {
                                          RandomSource rand, List<BlockStateModelPart> out) {
             BlockStateModel sourceModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceState);
             List<BlockStateModelPart> sourceParts = new ArrayList<>();
-            if (level != null && pos != null && sourceModel instanceof DynamicBlockStateModel dyn) {
-                dyn.collectParts(new SlabAwareBlockView(level, sourceState, half), pos, sourceState, rand, sourceParts);
+            if (level != null && pos != null) {
+                sourceModel.collectParts(new SlabAwareBlockView(level, sourceState, half), pos, sourceState, rand, sourceParts);
             } else {
                 sourceModel.collectParts(rand, sourceParts);
             }

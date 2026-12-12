@@ -81,8 +81,7 @@ public final class SlabEligibilityCache {
         BlockState state = block.defaultBlockState();
 
         boolean isAir = state.isAir();
-        boolean isFullCube = Block.isShapeFullBlock(state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
-            && state.canOcclude();
+        boolean isFullCube = Block.isShapeFullBlock(state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
         boolean hasBlockEntity = block instanceof EntityBlock;
         boolean isUnbreakable = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0.0f;
         boolean hasExistingSlab = block instanceof SlabBlock || KNOWN_SLAB_BASES.contains(blockId);

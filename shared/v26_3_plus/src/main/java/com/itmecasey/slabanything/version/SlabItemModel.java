@@ -65,17 +65,25 @@ public final class SlabItemModel implements ItemModel {
 
         List<BakedQuad> sliced = new ArrayList<>();
         boolean hasTint = false;
+        boolean animated = (sourceModel.materialFlags() & 2) != 0;
         for (BlockStateModelPart part : parts) {
             for (Direction dir : DIRS_AND_NULL) {
                 for (BakedQuad quad : part.getQuads(dir)) {
                     if (quad.materialInfo().tintIndex() >= 0) {
                         hasTint = true;
                     }
+                    if (!animated && quad.materialInfo().sprite() != null
+                        && quad.materialInfo().sprite().contents().isAnimated()) {
+                        animated = true;
+                    }
                     sliced.add(SlabQuadSlicer.sliceQuad(quad, UvMath.Half.BOTTOM, 0));
                 }
             }
         }
 
+        if (animated) {
+            renderState.setAnimated();
+        }
         ItemStackRenderState.LayerRenderState layer = renderState.newLayer();
         layer.setQuads(ItemQuads.split(sliced));
         layer.setUsesBlockLight(true);
