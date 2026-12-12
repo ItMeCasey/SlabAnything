@@ -61,7 +61,7 @@ jobs:
           versions = json.loads(urllib.request.urlopen(req).read().decode())
           mc_by_name = {
               v["name"]: v["id"] for v in versions
-              if v.get("gameVersionTypeID") not in (1, 2, 615, 68441)
+              if v.get("gameVersionTypeID") not in (1, 2, 615, 68441, 75208)
           }
           java_by_name = {
               v["name"]: v["id"] for v in versions
@@ -71,6 +71,10 @@ jobs:
               v["name"]: v["id"] for v in versions
               if v.get("gameVersionTypeID") == 68441
           }
+          env_by_name = {
+              v["name"]: v["id"] for v in versions
+              if v.get("gameVersionTypeID") == 75208
+          }
 
           common_versions = [
               mc_by_name[n] for n in ("1.21.1", "26.1.2", "26.2", "26.3", "26.4")
@@ -78,6 +82,9 @@ jobs:
           ] + [
               java_by_name[n] for n in ("Java 21", "Java 25")
               if n in java_by_name
+          ] + [
+              env_by_name[n] for n in ("Client", "Server")
+              if n in env_by_name
           ]
           loader_map = {
               "fabric": loader_by_name.get("Fabric"),
