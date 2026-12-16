@@ -1,0 +1,17 @@
+{
+  "id": "slabanything",
+  "name": "Slab Anything",
+  "curseforge": {
+    "project_id": 1868513
+  },
+  "single": {
+    "java": [
+      21,
+      25
+    ],
+    "tasks": [
+      ":core:test",
+      "buildReleaseJars"
+    ]
+  }
+}
