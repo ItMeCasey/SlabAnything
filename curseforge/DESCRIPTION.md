@@ -1,5 +1,7 @@
 ![Slab Anything Banner](https://raw.githubusercontent.com/ItMeCasey/SlabAnything/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/y4NyMbT4nh) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/slabanything/)
+
 Turn **any block** into a slab — vanilla or modded — with dynamic lower/upper half texture slicing, mixed double slabs, inherited properties, and a robust mod/block/tag config.
 
 ![Features](https://raw.githubusercontent.com/ItMeCasey/SlabAnything/main/branding/banners/h_features.png)
