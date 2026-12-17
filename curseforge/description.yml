@@ -1,0 +1,31 @@
+folder: SlabAnything
+name: Slab Anything
+discord: https://discord.gg/y4NyMbT4nh
+summary: Turn any block into a slab, vanilla or modded, with the right textures and properties.
+intro: Three blocks in a row make six slabs, or cut one in a stonecutter. The slab looks and behaves like the block it came from.
+sections:
+- header: features
+  title: Features
+  text: '- **Any full block** becomes a slab.
+
+    - **Proper textures:** bottom slabs take the bottom half of the block, top slabs take the top.
+
+    - **Mixed double slabs:** a bookshelf bottom with a log top.
+
+    - **Inherited properties:** glowstone slabs glow, ice slabs are slippery, sand slabs fall.
+
+    - **Config** to allow or block by mod, block or tag.'
+- header: compat
+  title: Compatibility
+  text: '- Blocks from other mods work automatically'
+faq:
+- - What about blocks that already have a slab?
+  - They are skipped by default.
+- - Can I use it in my modpack?
+  - Yes.
+series: ItMeCasey
+related:
+- TechLights
+- Torches-Remastered
+- ThoroughChests
+wiki: https://itmecasey.com/wiki/slabanything/
