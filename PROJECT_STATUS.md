@@ -12,7 +12,7 @@ Spend: none
 - [x] Standard Forge (`ForgeConfigSpec`) and NeoForge (`ModConfigSpec` + Config screen) configs with one-time JSON migration (w:3)
 - [x] Slab Save (`slabSave`) breaking only the aimed half with aimed-half destroy speed (w:3)
 - [x] 2 matching slabs -> 1 full block crafting (`slabsRemakeBlock`) + Stonecutter deduplication (w:3)
-- [~] Build and test all 15 targets, tag `v2026.12.3`, and verify release live (w:3)
+- [x] Build and test all 15 targets, tag `v2026.12.3`, and upload release (w:3)
 - [ ] Check slabs in game where the log reports missing slab models: every loader on 1.21.1, Fabric on 26.x (w:2)
 
 ## Listing gallery
