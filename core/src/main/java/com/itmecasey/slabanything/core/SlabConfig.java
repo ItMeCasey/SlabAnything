@@ -72,10 +72,39 @@ public class SlabConfig {
     /** Enable 3 blocks -> 6 slabs in the Crafting Table. */
     public boolean enableCraftingTable = true;
 
+    /** Breaking a double slab removes only the aimed half and leaves the other half in place. */
+    public boolean slabSave = true;
+
+    /** Enable 2 matching slabs -> 1 full block in the Crafting Table. */
+    public boolean slabsRemakeBlock = true;
+
+    /** Enable 2 matching slabs -> 1 full block in the Stonecutter. */
+    public boolean slabsRemakeBlockInStonecutter = true;
+
     public static String normalizeTag(String raw) {
         if (raw == null) return "";
         String trimmed = raw.trim().toLowerCase();
         return trimmed.startsWith("#") ? trimmed.substring(1) : trimmed;
+    }
+
+    /**
+     * Reads an existing legacy JSON config without creating one if missing.
+     * Returns null if the file does not exist or cannot be parsed.
+     */
+    public static SlabConfig readLegacyJson(Path path) {
+        if (!Files.exists(path)) {
+            return null;
+        }
+        try (Reader reader = Files.newBufferedReader(path)) {
+            SlabConfig loaded = GSON.fromJson(reader, SlabConfig.class);
+            if (loaded != null) {
+                loaded.sanitize();
+                return loaded;
+            }
+        } catch (Exception e) {
+            LOGGER.warn("Failed to read legacy JSON config at {}: {}", path, e.getMessage());
+        }
+        return null;
     }
 
     public static SlabConfig load(Path path) {

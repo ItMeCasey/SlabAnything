@@ -18,14 +18,27 @@ class SlabCoreTest {
         assertEquals(SlabConfig.FilterMode.BLACKLIST, cfg.filterMode);
         assertTrue(cfg.excludeNonFullBlocks);
         assertTrue(cfg.skipExistingSlabs);
+        assertTrue(cfg.slabSave);
+        assertTrue(cfg.slabsRemakeBlock);
+        assertTrue(cfg.slabsRemakeBlockInStonecutter);
 
         cfg.filterMode = SlabConfig.FilterMode.WHITELIST;
         cfg.modList = List.of("create", "botania");
+        cfg.slabSave = false;
+        cfg.slabsRemakeBlock = false;
+        cfg.slabsRemakeBlockInStonecutter = false;
         cfg.save(cfgPath);
 
         SlabConfig reloaded = SlabConfig.load(cfgPath);
         assertEquals(SlabConfig.FilterMode.WHITELIST, reloaded.filterMode);
         assertEquals(List.of("create", "botania"), reloaded.modList);
+        assertFalse(reloaded.slabSave);
+        assertFalse(reloaded.slabsRemakeBlock);
+        assertFalse(reloaded.slabsRemakeBlockInStonecutter);
+
+        Path missing = tempDir.resolve("does_not_exist.json");
+        assertNull(SlabConfig.readLegacyJson(missing));
+        assertNotNull(SlabConfig.readLegacyJson(cfgPath));
     }
 
     @Test

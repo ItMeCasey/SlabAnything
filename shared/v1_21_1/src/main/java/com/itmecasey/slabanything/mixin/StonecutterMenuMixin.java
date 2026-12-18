@@ -37,6 +37,14 @@ public abstract class StonecutterMenuMixin {
             return;
         }
         ItemStack result = SlabAnythingItem.createStack(block, 2);
+        if (result.isEmpty()) {
+            return;
+        }
+        for (RecipeHolder<StonecutterRecipe> existing : recipes) {
+            if (existing.id().getNamespace().equals(ModObjects.MOD_ID)) {
+                return;
+            }
+        }
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
             ModObjects.MOD_ID,
             "stonecutter_" + BuiltInRegistries.BLOCK.getKey(block).getPath()

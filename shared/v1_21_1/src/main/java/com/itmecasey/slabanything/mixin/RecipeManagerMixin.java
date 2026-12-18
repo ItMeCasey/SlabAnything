@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.itmecasey.slabanything.common.ModObjects;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
 import com.itmecasey.slabanything.common.SlabEligibilityCache;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.block.Block;
 import org.spongepowered.asm.mixin.Mixin;
@@ -71,6 +73,19 @@ public abstract class RecipeManagerMixin {
                     RecipeHolder<ShapedRecipe> holder = new RecipeHolder<>(craftId, craftRecipe);
                     typeBuilder.put(RecipeType.CRAFTING, holder);
                     nameBuilder.put(craftId, holder);
+                }
+            }
+
+            if (SlabEligibilityCache.getConfig().slabsRemakeBlock) {
+                ResourceLocation remakeId = ResourceLocation.fromNamespaceAndPath(ModObjects.MOD_ID, "remake_" + sanitized);
+                if (!byName.containsKey(remakeId)) {
+                    NonNullList<Ingredient> inputs = NonNullList.of(Ingredient.EMPTY, Ingredient.of(slabItem), Ingredient.of(slabItem));
+                    ShapelessRecipe remakeRecipe = new ShapelessRecipe(
+                        "", CraftingBookCategory.BUILDING, new ItemStack(blockItem, 1), inputs
+                    );
+                    RecipeHolder<ShapelessRecipe> holder = new RecipeHolder<>(remakeId, remakeRecipe);
+                    typeBuilder.put(RecipeType.CRAFTING, holder);
+                    nameBuilder.put(remakeId, holder);
                 }
             }
 

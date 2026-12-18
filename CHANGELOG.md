@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.3
+
+- Added: **Slab Save** (`slabSave`, enabled by default) — breaking a double slab removes only the aimed half and leaves the other half in place, using the aimed half's hardness and tool.
+- Added: **Remake Full Block** (`slabsRemakeBlock`, enabled by default) — craft 2 matching slabs back into 1 full block in a 2×2 or 3×3 crafting grid, visible in recipe viewers and the recipe book.
+- Changed: Forge (`ForgeConfigSpec`) and NeoForge (`ModConfigSpec`, with in-game Config screen) now use standard loader TOML configs (`config/slabanything-common.toml`), with one-time automatic migration from `config/slabanything.json`.
+- Fixed: duplicate slab entries in the Stonecutter when both `RecipeManager` and `StonecutterMenu` added the same recipe.
+
 ## 2026.12.2
 
 - Fixed: the combined jars did not work on most Minecraft versions. There is now one jar for each mod loader and Minecraft version.

@@ -35,6 +35,9 @@ public abstract class ServerPlayerGameModeMixin {
 
     @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
     private void slabanything$breakSingleHalf(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (!SlabEligibilityCache.getConfig().slabSave) {
+            return;
+        }
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof SlabAnythingBlock slabBlock)) {
             return;
@@ -78,7 +81,7 @@ public abstract class ServerPlayerGameModeMixin {
             }
         }
 
-        level.levelEvent(null, 2001, pos, Block.getId(minedSource.defaultBlockState()));
+        level.levelEvent(player, 2001, pos, Block.getId(minedSource.defaultBlockState()));
 
         BlockState newState = remainingSlabBlock.defaultBlockState()
             .setValue(SlabAnythingBlock.TYPE, remainingType)

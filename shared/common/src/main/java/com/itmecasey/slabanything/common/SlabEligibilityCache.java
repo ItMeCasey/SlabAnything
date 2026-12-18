@@ -34,6 +34,15 @@ public final class SlabEligibilityCache {
         rebuildKnownSlabs();
     }
 
+    public static void setConfig(SlabConfig newConfig) {
+        if (newConfig != null) {
+            newConfig.sanitize();
+            config = newConfig;
+            CACHE.clear();
+            rebuildKnownSlabs();
+        }
+    }
+
     public static SlabConfig getConfig() {
         return config;
     }

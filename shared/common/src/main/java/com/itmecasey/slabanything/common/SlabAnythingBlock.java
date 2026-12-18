@@ -18,6 +18,10 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -78,11 +82,34 @@ public abstract class SlabAnythingBlock extends Block implements EntityBlock, Si
 
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        BlockState ref = getPrimarySourceState(state, level, pos);
+        BlockState ref = getAimedSourceState(state, player, level, pos);
         if (ref != null) {
             return ref.getDestroyProgress(player, level, pos);
         }
         return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    private static BlockState getAimedSourceState(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (state.getValue(TYPE) == SlabType.DOUBLE && SlabEligibilityCache.getConfig().slabSave && player != null) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof AbstractSlabBlockEntity slabBe
+                && (!slabBe.getBottomBlockId().isEmpty() || !slabBe.getTopBlockId().isEmpty())) {
+                double reach = player.blockInteractionRange();
+                Vec3 eye = player.getEyePosition(1.0F);
+                Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach));
+                BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+                boolean aimedTop = hit.getType() == HitResult.Type.BLOCK
+                    && hit.getBlockPos().equals(pos)
+                    && (hit.getLocation().y - pos.getY() >= 0.5);
+                if (aimedTop && !slabBe.getTopBlockId().isEmpty()) {
+                    return slabBe.getTopState();
+                }
+                if (!aimedTop && !slabBe.getBottomBlockId().isEmpty()) {
+                    return slabBe.getBottomState();
+                }
+            }
+        }
+        return getPrimarySourceState(state, level, pos);
     }
 
     @Override

@@ -41,6 +41,9 @@ public final class NeoForgeClientHelper {
     public static void initClient(IEventBus modBus) {
         modBus.addListener(NeoForgeClientHelper::onClientSetup);
         modBus.addListener(NeoForgeClientHelper::onModifyBakingResult);
+        if ("1".equals(System.getenv("SLABANYTHING_SHOWCASE"))) {
+            SlabShowcase.install();
+        }
         if ("true".equals(System.getProperty("slabanything.smokeExit"))) {
             var ticks = new java.util.concurrent.atomic.AtomicInteger();
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post tick) -> {
