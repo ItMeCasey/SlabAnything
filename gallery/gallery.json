@@ -1,0 +1,66 @@
+{
+  "curseforgeProject": "1868513",
+  "mediaPage": "https://authors.curseforge.com/#/projects/1868513/media",
+  "images": [
+    {
+      "file": "nature.png",
+      "title": "Natural block slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "any_block.png",
+      "title": "Any block, as a slab",
+      "description": "Three matching blocks in a row make six slabs, and a stonecutter cuts one block into two. Two different slabs can share one block space.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "halves.png",
+      "title": "Bottom and top halves",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "mixed_doubles.png",
+      "title": "Mixed double slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "logs.png",
+      "title": "Log and stem slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "wool.png",
+      "title": "Wool slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "concrete.png",
+      "title": "Concrete slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "terracotta.png",
+      "title": "Terracotta slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "minerals.png",
+      "title": "Ore and mineral slabs",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "glowing.png",
+      "title": "Glowing slabs keep their light",
+      "description": "",
+      "uploaded": "2026-12-13"
+    }
+  ]
+}
