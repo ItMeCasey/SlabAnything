@@ -119,6 +119,7 @@ public class VersionBridgeImpl implements VersionBridge {
         }
     }
 
+    @SuppressWarnings("deprecation") // NeoForge's own asks for the block at a position; the copied block is not there
     @Override
     public void playPlaceSound(Level level, BlockPos pos, Block sourceBlock, Player player) {
         SoundType sound = sourceBlock.defaultBlockState().getSoundType();
