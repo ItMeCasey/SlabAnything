@@ -28,6 +28,22 @@ public final class SlabQuadSlicer {
         return out;
     }
 
+    /** A quad's material with another tint index. */
+    public interface Tint {
+        BakedQuad.MaterialInfo apply(BakedQuad.MaterialInfo mat, int index);
+    }
+
+    /** NeoForge puts its own here: its quads also carry whether they use ambient occlusion. */
+    public static Tint tint = SlabQuadSlicer::tinted;
+
+    @SuppressWarnings("deprecation") // deprecated on NeoForge only, which has its own above
+    private static BakedQuad.MaterialInfo tinted(BakedQuad.MaterialInfo mat, int index) {
+        return new BakedQuad.MaterialInfo(
+                mat.sprite(), mat.layer(),
+                mat.itemRenderType(), mat.itemGlintRenderType(), mat.itemGlintSpecialRenderType(),
+                index, mat.shadeDirectionOverride(), mat.lightEmission());
+    }
+
     public static BakedQuad sliceQuad(BakedQuad quad, UvMath.Half half, int tintOffset) {
         Vector3fc p0 = remapPos(quad.position0(), half);
         Vector3fc p1 = remapPos(quad.position1(), half);
@@ -44,11 +60,7 @@ public final class SlabQuadSlicer {
         long uv3 = remapUv(quad.packedUV3(), dir, sprite, half);
 
         if (tintOffset > 0 && mat.tintIndex() >= 0) {
-            mat = new BakedQuad.MaterialInfo(
-                mat.sprite(), mat.layer(),
-                mat.itemRenderType(), mat.itemGlintRenderType(), mat.itemGlintSpecialRenderType(),
-                mat.tintIndex() + tintOffset, mat.shadeDirectionOverride(), mat.lightEmission()
-            );
+            mat = tint.apply(mat, mat.tintIndex() + tintOffset);
         }
 
         return new BakedQuad(p0, p1, p2, p3, uv0, uv1, uv2, uv3, dir, mat);

@@ -29,6 +29,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -40,7 +41,9 @@ public final class NeoForgeClientHelper {
     private NeoForgeClientHelper() {}
 
     public static void initClient(IEventBus modBus) {
+        SlabQuadSlicer.tint = NeoForgeQuads::tinted;
         modBus.addListener(NeoForgeClientHelper::onClientSetup);
+        modBus.addListener(NeoForgeClientHelper::onTintSources);
         modBus.addListener(NeoForgeClientHelper::onModifyBakingResult);
         if ("1".equals(System.getenv("SLABANYTHING_SHOWCASE"))) {
             SlabShowcase.install();
@@ -58,11 +61,11 @@ public final class NeoForgeClientHelper {
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             SmwtiCompat.initClient();
-            Block[] allSlabs = ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]);
-            if (allSlabs.length > 0) {
-                Minecraft.getInstance().getBlockColors().register(SlabColorHelper.createTintSources(), allSlabs);
-            }
         });
+    }
+
+    private static void onTintSources(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(SlabColorHelper.createTintSources(), ModObjects.SLAB_BLOCKS.values().toArray(new Block[0]));
     }
 
     private static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
@@ -179,9 +182,15 @@ public final class NeoForgeClientHelper {
             return SlabQuadSlicer.sliceQuads(delegate.getQuads(dir), half, tintOffset);
         }
 
+        @SuppressWarnings("deprecation") // Minecraft's own, which every part must have
         @Override
         public boolean useAmbientOcclusion() {
             return delegate.useAmbientOcclusion();
+        }
+
+        @Override
+        public net.minecraft.util.TriState ambientOcclusion() {
+            return delegate.ambientOcclusion();
         }
 
         @Override

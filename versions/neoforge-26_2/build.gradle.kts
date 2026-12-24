@@ -30,6 +30,7 @@ sourceSets {
             rootProject.file("shared/common/src/main/java"),
             rootProject.file("shared/neoforge/src/main/java"),
             rootProject.file("shared/neoforge_26_x/src/main/java"),
+            rootProject.file("shared/neoforge_26_1_2/src/main/java"),
             rootProject.file("shared/v26_x/src/main/java"),
             rootProject.file("shared/v26_1_2/src/main/java"),
             rootProject.file("shared/v26_3_base/src/main/java")
