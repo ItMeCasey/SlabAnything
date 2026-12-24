@@ -3,7 +3,7 @@
 ## 2026.12.4
 
 - Fixed: the mod logged a mixin configuration error at startup.
-- Fixed: on NeoForge 26.x, the top half of a double slab with a tinted face could ignore that its block's model switches smooth lighting off.
+- Fixed: on NeoForge 26.x, a tinted face on the top half of a double slab ignored it when the block's model switches smooth lighting off for that face.
 - Replaced calls that Minecraft and the loaders have deprecated.
 
 ## 2026.12.3
