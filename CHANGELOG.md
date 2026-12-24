@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.4
+
+- Fixed: the mod logged a mixin configuration error at startup.
+
 ## 2026.12.3
 
 - Added: **Slab Save** (`slabSave`, enabled by default) — breaking a double slab removes only the aimed half and leaves the other half in place, using the aimed half's hardness and tool.
