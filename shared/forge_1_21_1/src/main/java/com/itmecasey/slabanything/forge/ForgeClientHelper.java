@@ -155,8 +155,7 @@ public final class ForgeClientHelper {
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand) {
-            BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(sourceState);
-            return SlabQuadSlicer.sliceQuads(m.getQuads(sourceState, side, rand), UvMath.Half.BOTTOM, 0);
+            return getQuads(state, side, rand, ModelData.EMPTY, null);
         }
     }
 }
