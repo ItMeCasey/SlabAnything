@@ -3,6 +3,7 @@
 ## 2026.12.4
 
 - Fixed: the mod logged a mixin configuration error at startup.
+- Fixed: on NeoForge 26.x, a slab ignored it when its block's model switches smooth lighting off.
 - Replaced calls that Minecraft and the loaders have deprecated.
 
 ## 2026.12.3
