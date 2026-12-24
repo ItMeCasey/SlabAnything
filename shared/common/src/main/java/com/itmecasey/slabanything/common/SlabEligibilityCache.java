@@ -95,7 +95,7 @@ public final class SlabEligibilityCache {
         boolean isUnbreakable = state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 0.0f;
         boolean hasExistingSlab = block instanceof SlabBlock || KNOWN_SLAB_BASES.contains(blockId);
 
-        if (includeTags && Item.byBlock(block) == Items.AIR) {
+        if (includeTags && block.asItem() == Items.AIR) {
             return null;
         }
 

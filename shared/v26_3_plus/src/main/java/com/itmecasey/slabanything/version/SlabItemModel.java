@@ -61,11 +61,11 @@ public final class SlabItemModel implements ItemModel {
         BlockStateModel sourceModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceState);
 
         List<BlockStateModelPart> parts = new ArrayList<>();
-        sourceModel.collectParts(RandomSource.create(42L), parts);
+        ModelParts.collect(sourceModel, sourceState, RandomSource.create(42L), parts);
 
         List<BakedQuad> sliced = new ArrayList<>();
         boolean hasTint = false;
-        boolean animated = (sourceModel.materialFlags() & 2) != 0;
+        boolean animated = (ModelParts.flags(sourceModel, sourceState) & 2) != 0;
         for (BlockStateModelPart part : parts) {
             for (Direction dir : DIRS_AND_NULL) {
                 for (BakedQuad quad : part.getQuads(dir)) {
@@ -87,7 +87,7 @@ public final class SlabItemModel implements ItemModel {
         ItemStackRenderState.LayerRenderState layer = renderState.newLayer();
         layer.setQuads(ItemQuads.split(sliced));
         layer.setUsesBlockLight(true);
-        layer.setParticleMaterial(sourceModel.particleMaterial());
+        layer.setParticleMaterial(ModelParts.particle(sourceModel, sourceState));
         layer.setItemTransform(BLOCK_TRANSFORMS.getTransform(displayContext));
         if (hasTint) {
             int color = SlabColorHelper.getItemColor(stack);

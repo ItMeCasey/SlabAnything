@@ -6,6 +6,7 @@ import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
 import com.itmecasey.slabanything.common.SmwtiCompat;
 import com.itmecasey.slabanything.core.UvMath;
+import com.itmecasey.slabanything.version.ModelParts;
 import com.itmecasey.slabanything.version.SlabAwareBlockView;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabItemModel;
@@ -90,18 +91,26 @@ public final class NeoForgeClientHelper {
             this.fallback = fallback;
         }
 
+        // the game still requires this method
+        @SuppressWarnings("deprecation")
         @Override
         public Material.Baked particleMaterial() {
-            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
-            return m != null ? m.particleMaterial() : fallback.particleMaterial();
+            BlockState s = sourceBlock.defaultBlockState();
+            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(s);
+            return ModelParts.particle(m != null ? m : fallback, s);
         }
 
+        // the game still requires this method
+        @SuppressWarnings("deprecation")
         @Override
         public int materialFlags() {
-            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
-            return m != null ? m.materialFlags() : fallback.materialFlags();
+            BlockState s = sourceBlock.defaultBlockState();
+            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(s);
+            return ModelParts.flags(m != null ? m : fallback, s);
         }
 
+        // the game still requires this method
+        @SuppressWarnings("deprecation")
         @Override
         public void collectParts(RandomSource rand, List<BlockStateModelPart> parts) {
             SlabType type = selfState.hasProperty(SlabAnythingBlock.TYPE) ? selfState.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
@@ -146,7 +155,7 @@ public final class NeoForgeClientHelper {
             if (level != null && pos != null) {
                 sourceModel.collectParts(new SlabAwareBlockView(level, sourceState, half), pos, sourceState, rand, sourceParts);
             } else {
-                sourceModel.collectParts(rand, sourceParts);
+                ModelParts.collect(sourceModel, sourceState, rand, sourceParts);
             }
             for (BlockStateModelPart part : sourceParts) {
                 out.add(new SlicedPart(part, half, tintOffset));

@@ -56,7 +56,7 @@ public abstract class RecipeManagerMixin {
             if (!SlabEligibilityCache.isEligible(source)) {
                 continue;
             }
-            Item blockItem = Item.byBlock(source);
+            Item blockItem = source.asItem();
             if (blockItem == Items.AIR) {
                 continue;
             }

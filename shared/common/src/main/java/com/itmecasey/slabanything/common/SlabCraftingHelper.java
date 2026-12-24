@@ -37,7 +37,7 @@ public final class SlabCraftingHelper {
             if (first.getItem() instanceof SlabAnythingItem s0 && second.getItem() instanceof SlabAnythingItem s1) {
                 Block source = s0.getSourceBlock();
                 if (source == s1.getSourceBlock()) {
-                    Item blockItem = Item.byBlock(source);
+                    Item blockItem = source.asItem();
                     if (blockItem != Items.AIR) {
                         return new ItemStack(blockItem, 1);
                     }

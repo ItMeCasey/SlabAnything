@@ -6,6 +6,7 @@ import com.itmecasey.slabanything.common.SlabAnythingBlock;
 import com.itmecasey.slabanything.common.SlabAnythingItem;
 import com.itmecasey.slabanything.common.SmwtiCompat;
 import com.itmecasey.slabanything.core.UvMath;
+import com.itmecasey.slabanything.version.ModelParts;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabItemModel;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
@@ -79,8 +80,14 @@ public final class ForgeClientHelper {
             this.fallback = fallback;
         }
 
+        // the game still requires this method
+        @SuppressWarnings("deprecation")
         @Override
         public void collectParts(RandomSource rand, List<BlockStateModelPart> parts) {
+            addDefaultParts(rand, parts);
+        }
+
+        private void addDefaultParts(RandomSource rand, List<BlockStateModelPart> parts) {
             SlabType type = selfState.hasProperty(SlabAnythingBlock.TYPE) ? selfState.getValue(SlabAnythingBlock.TYPE) : SlabType.BOTTOM;
             BlockState s = sourceBlock.defaultBlockState();
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
@@ -91,16 +98,22 @@ public final class ForgeClientHelper {
             }
         }
 
+        // the game still requires this method
+        @SuppressWarnings("deprecation")
         @Override
         public Material.Baked particleMaterial() {
-            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
-            return m != null ? m.particleMaterial() : fallback.particleMaterial();
+            BlockState s = sourceBlock.defaultBlockState();
+            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(s);
+            return ModelParts.particle(m != null ? m : fallback, s);
         }
 
+        // the game still requires this method
+        @SuppressWarnings("deprecation")
         @Override
         public int materialFlags() {
-            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
-            return m != null ? m.materialFlags() : fallback.materialFlags();
+            BlockState s = sourceBlock.defaultBlockState();
+            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(s);
+            return ModelParts.flags(m != null ? m : fallback, s);
         }
 
         @Override
@@ -119,7 +132,7 @@ public final class ForgeClientHelper {
         public void collectParts(RandomSource rand, List<BlockStateModelPart> parts, ModelData data) {
             SlabType type = data.get(TYPE_PROP);
             if (type == null) {
-                collectParts(rand, parts);
+                addDefaultParts(rand, parts);
                 return;
             }
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
@@ -139,7 +152,7 @@ public final class ForgeClientHelper {
                                          RandomSource rand, List<BlockStateModelPart> out) {
             BlockStateModel sourceModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceState);
             List<BlockStateModelPart> sourceParts = new ArrayList<>();
-            sourceModel.collectParts(rand, sourceParts);
+            ModelParts.collect(sourceModel, sourceState, rand, sourceParts);
             for (BlockStateModelPart part : sourceParts) {
                 out.add(new SlicedPart(part, half, tintOffset));
             }
