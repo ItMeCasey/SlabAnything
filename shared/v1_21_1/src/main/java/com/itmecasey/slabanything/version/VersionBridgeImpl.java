@@ -108,11 +108,6 @@ public class VersionBridgeImpl implements VersionBridge {
     }
 
     @Override
-    public float getFriction(Block block) {
-        return block.getFriction();
-    }
-
-    @Override
     public boolean isFallingBlock(Block block) {
         return block instanceof FallingBlock;
     }

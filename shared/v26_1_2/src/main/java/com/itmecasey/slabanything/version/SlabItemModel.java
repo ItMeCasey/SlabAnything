@@ -34,6 +34,7 @@ public final class SlabItemModel implements ItemModel {
     private static final ItemTransform THIRD_PERSON = new ItemTransform(
         new Vector3f(75, 45, 0), new Vector3f(0, 2.5f / 16f, 0), new Vector3f(0.375f, 0.375f, 0.375f)
     );
+    @SuppressWarnings("deprecation") // Forge adds one that also takes modded views; this is the one every loader has
     private static final ItemTransforms BLOCK_TRANSFORMS = new ItemTransforms(
         THIRD_PERSON,
         THIRD_PERSON,

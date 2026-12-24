@@ -52,11 +52,6 @@ public interface VersionBridge {
     int getLightEmission(BlockState state);
 
     /**
-     * Gets the friction/slipperiness of a source block.
-     */
-    float getFriction(Block block);
-
-    /**
      * Returns true if the source block is a FallingBlock (sand, gravel, concrete powder, etc.).
      */
     boolean isFallingBlock(Block block);

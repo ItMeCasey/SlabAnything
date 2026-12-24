@@ -108,14 +108,10 @@ public class VersionBridgeImpl implements VersionBridge {
         return Path.of("config");
     }
 
+    @SuppressWarnings("deprecation") // Forge's and NeoForge's own asks for the block at a position; the copied block is not there
     @Override
     public int getLightEmission(BlockState state) {
         return state.getLightEmission();
-    }
-
-    @Override
-    public float getFriction(Block block) {
-        return block.getFriction();
     }
 
     @Override
