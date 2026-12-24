@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-18
+Updated: 2026-12-24
 Summary: 2026.12.3 adds standard Forge/NeoForge configs, Slab Save, 2-slabs-to-block crafting, and fixes duplicate Stonecutter entries.
 Spend: none
 
@@ -17,3 +17,10 @@ Spend: none
 
 ## Listing gallery
 - [x] CurseForge gallery: 10 Diorama pictures of vanilla blocks as slabs uploaded, titled and seen on the Media tab (w:2)
+
+## 2026.12.4 checks (15 builds)
+- [x] Mixin configuration error, double slab shading on NeoForge 26.x, deprecated calls (w:2)
+- [x] Code review by an independent reviewer, findings fixed (w:1)
+- [x] Jar check and server start with the log read, on 15 builds (w:1)
+- [ ] Client start and joining a server with the log read, on 15 builds (w:2)
+- [ ] Released as 2026.12.4 (w:1)
