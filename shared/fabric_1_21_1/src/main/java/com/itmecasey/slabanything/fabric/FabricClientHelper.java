@@ -12,11 +12,13 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
+import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
@@ -122,7 +124,10 @@ public final class FabricClientHelper {
                                      Supplier<RandomSource> randomSupplier, QuadEmitter emitter) {
             BakedModel sourceModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(sourceState);
             Renderer renderer = RendererAccess.INSTANCE.getRenderer();
-            var material = renderer != null ? renderer.materialFinder().find() : null;
+            // the slab block itself is drawn as solid, so each half says how its source block is drawn
+            var material = renderer != null
+                ? renderer.materialFinder().blendMode(BlendMode.fromRenderLayer(ItemBlockRenderTypes.getChunkRenderType(sourceState))).find()
+                : null;
 
             for (Direction dir : DIRS_AND_NULL) {
                 List<BakedQuad> quads = sourceModel.getQuads(sourceState, dir, randomSupplier.get());
