@@ -101,13 +101,10 @@ public final class NeoForgeClientHelper {
 
         @Override
         public TextureAtlasSprite getParticleIcon(ModelData data) {
-            BlockState source = data.get(BOTTOM_PROP);
-            if (source == null) {
-                if (!(BuiltInRegistries.BLOCK.get(slabId) instanceof SlabAnythingBlock slab)) {
-                    return super.getParticleIcon(data);
-                }
-                source = slab.getSourceBlock().defaultBlockState();
+            if (!(BuiltInRegistries.BLOCK.get(slabId) instanceof SlabAnythingBlock slab)) {
+                return super.getParticleIcon(data);
             }
+            BlockState source = slab.getSourceBlock().defaultBlockState();
             return Minecraft.getInstance().getBlockRenderer().getBlockModel(source).getParticleIcon(ModelData.EMPTY);
         }
 

@@ -36,10 +36,6 @@ public final class SlabColorHelper {
         return src != null ? src.color(sourceState) : -1;
     }
 
-    private interface TintLookup {
-        int color(BlockTintSource source, BlockState state, BlockAndTintGetter level, BlockPos pos);
-    }
-
     private static final class SlabTintSource implements BlockTintSource {
         private final boolean forTop;
 
@@ -52,18 +48,19 @@ public final class SlabColorHelper {
             return -1;
         }
 
-        @Override
-        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-            return tint(state, level, pos, BlockTintSource::colorInWorld);
-        }
-
-        // a grass block's particles are plain dirt
+        // the particles have the texture of the block the slab is made of, whatever its halves are; a grass block's are plain dirt
         @Override
         public int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-            return tint(state, level, pos, BlockTintSource::colorAsTerrainParticle);
+            if (!SlabEligibilityCache.getConfig().inheritBiomeTint || !(state.getBlock() instanceof SlabAnythingBlock slab)) {
+                return -1;
+            }
+            BlockState source = slab.getSourceBlock().defaultBlockState();
+            BlockTintSource src = Minecraft.getInstance().getBlockColors().getTintSource(source, 0);
+            return src != null ? src.colorAsTerrainParticle(source, level, pos) : -1;
         }
 
-        private int tint(BlockState state, BlockAndTintGetter level, BlockPos pos, TintLookup lookup) {
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
             if (!SlabEligibilityCache.getConfig().inheritBiomeTint || level == null || pos == null) {
                 return -1;
             }
@@ -84,7 +81,7 @@ public final class SlabColorHelper {
             }
 
             BlockTintSource src = Minecraft.getInstance().getBlockColors().getTintSource(sourceState, 0);
-            return src != null ? lookup.color(src, sourceState, level, pos) : -1;
+            return src != null ? src.colorInWorld(sourceState, level, pos) : -1;
         }
     }
 }
