@@ -132,6 +132,7 @@ public final class FabricClientHelper {
         private static void emitHalf(BlockState sourceState, UvMath.Half half, int tintOffset,
                                      RandomSource rand, Predicate<Direction> cullTest, QuadEmitter emitter) {
             BlockStateModel sourceModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceState);
+            boolean solid = SlabQuadSlicer.drawnSolid(sourceState);
             List<BlockStateModelPart> parts = new ArrayList<>();
             sourceModel.collectParts(rand, parts);
 
@@ -141,7 +142,7 @@ public final class FabricClientHelper {
                         continue;
                     }
                     for (BakedQuad quad : part.getQuads(dir)) {
-                        BakedQuad sliced = SlabQuadSlicer.sliceQuad(quad, half, tintOffset);
+                        BakedQuad sliced = SlabQuadSlicer.sliceQuad(quad, half, tintOffset, solid);
                         emitter.fromBakedQuad(sliced);
                         if (dir != null) {
                             emitter.cullFace(dir);

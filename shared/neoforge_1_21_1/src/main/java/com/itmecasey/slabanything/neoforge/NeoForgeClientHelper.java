@@ -142,6 +142,7 @@ public final class NeoForgeClientHelper {
             }
             SlabType type = state.getValue(SlabAnythingBlock.TYPE);
             List<BakedQuad> out = new ArrayList<>();
+            // every slab is drawn in the translucent layer, so the source gives its quads of all layers
 
             BlockState bottom = data.get(BOTTOM_PROP);
             if (bottom == null) bottom = slabBlock.getSourceBlock().defaultBlockState();
@@ -150,12 +151,12 @@ public final class NeoForgeClientHelper {
 
             if (type == SlabType.BOTTOM || type == SlabType.DOUBLE) {
                 BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(bottom);
-                out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(bottom, side, rand, ModelData.EMPTY, renderType), UvMath.Half.BOTTOM, 0));
+                out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(bottom, side, rand, ModelData.EMPTY, null), UvMath.Half.BOTTOM, 0));
             }
             if (type == SlabType.TOP || type == SlabType.DOUBLE) {
                 BakedModel m = Minecraft.getInstance().getBlockRenderer().getBlockModel(top);
                 int tintOffset = (type == SlabType.DOUBLE) ? SlabColorHelper.TOP_TINT_OFFSET : 0;
-                out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(top, side, rand, ModelData.EMPTY, renderType), UvMath.Half.TOP, tintOffset));
+                out.addAll(SlabQuadSlicer.sliceQuads(m.getQuads(top, side, rand, ModelData.EMPTY, null), UvMath.Half.TOP, tintOffset));
             }
             return out;
         }
@@ -174,6 +175,16 @@ public final class NeoForgeClientHelper {
         public BakedModel applyTransform(ItemDisplayContext context, PoseStack pose, boolean leftHand) {
             super.applyTransform(context, pose, leftHand);
             return this;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() {
+            return getParticleIcon(ModelData.EMPTY);
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon(ModelData data) {
+            return Minecraft.getInstance().getBlockRenderer().getBlockModel(sourceState).getParticleIcon(ModelData.EMPTY);
         }
 
         @Override

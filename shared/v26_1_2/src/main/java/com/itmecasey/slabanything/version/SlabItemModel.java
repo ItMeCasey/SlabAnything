@@ -76,7 +76,7 @@ public final class SlabItemModel implements ItemModel {
                         && quad.materialInfo().sprite().contents().isAnimated()) {
                         animated = true;
                     }
-                    sliced.add(SlabQuadSlicer.sliceQuad(quad, UvMath.Half.BOTTOM, 0));
+                    sliced.add(SlabQuadSlicer.sliceQuad(quad, UvMath.Half.BOTTOM, 0, false));
                 }
             }
         }

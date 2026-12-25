@@ -1,10 +1,14 @@
 package com.itmecasey.slabanything.version;
 
 import com.itmecasey.slabanything.core.UvMath;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -17,33 +21,38 @@ import java.util.List;
 public final class SlabQuadSlicer {
     private SlabQuadSlicer() {}
 
-    public static List<BakedQuad> sliceQuads(List<BakedQuad> source, UvMath.Half half, int tintOffset) {
+    public static List<BakedQuad> sliceQuads(List<BakedQuad> source, UvMath.Half half, int tintOffset, boolean solid) {
         if (source == null || source.isEmpty()) {
             return List.of();
         }
         List<BakedQuad> out = new ArrayList<>(source.size());
         for (BakedQuad quad : source) {
-            out.add(sliceQuad(quad, half, tintOffset));
+            out.add(sliceQuad(quad, half, tintOffset, solid));
         }
         return out;
     }
 
-    /** A quad's material with another tint index. */
+    /** Whether the video settings draw this block without its holes, as they do with leaves. */
+    public static boolean drawnSolid(BlockState source) {
+        return ModelBlockRenderer.forceOpaque(Minecraft.getInstance().options.cutoutLeaves().get(), source);
+    }
+
+    /** A quad's material in another layer and with another tint index. */
     public interface Tint {
-        BakedQuad.MaterialInfo apply(BakedQuad.MaterialInfo mat, int index);
+        BakedQuad.MaterialInfo apply(BakedQuad.MaterialInfo mat, ChunkSectionLayer layer, int index);
     }
 
     /** NeoForge puts its own here: its quads also carry whether they use ambient occlusion. */
     public static Tint tint = SlabQuadSlicer::tinted;
 
     @SuppressWarnings("deprecation") // deprecated on NeoForge only, which has its own above
-    private static BakedQuad.MaterialInfo tinted(BakedQuad.MaterialInfo mat, int index) {
+    private static BakedQuad.MaterialInfo tinted(BakedQuad.MaterialInfo mat, ChunkSectionLayer layer, int index) {
         return new BakedQuad.MaterialInfo(
-                mat.sprite(), mat.layer(), mat.itemRenderType(),
+                mat.sprite(), layer, mat.itemRenderType(),
                 index, mat.shade(), mat.lightEmission());
     }
 
-    public static BakedQuad sliceQuad(BakedQuad quad, UvMath.Half half, int tintOffset) {
+    public static BakedQuad sliceQuad(BakedQuad quad, UvMath.Half half, int tintOffset, boolean solid) {
         Vector3fc p0 = remapPos(quad.position0(), half);
         Vector3fc p1 = remapPos(quad.position1(), half);
         Vector3fc p2 = remapPos(quad.position2(), half);
@@ -58,8 +67,10 @@ public final class SlabQuadSlicer {
         long uv2 = remapUv(quad.packedUV2(), dir, sprite, half);
         long uv3 = remapUv(quad.packedUV3(), dir, sprite, half);
 
-        if (tintOffset > 0 && mat.tintIndex() >= 0) {
-            mat = tint.apply(mat, mat.tintIndex() + tintOffset);
+        int index = mat.tintIndex() >= 0 ? mat.tintIndex() + tintOffset : mat.tintIndex();
+        ChunkSectionLayer layer = solid ? ChunkSectionLayer.SOLID : mat.layer();
+        if (index != mat.tintIndex() || layer != mat.layer()) {
+            mat = tint.apply(mat, layer, index);
         }
 
         return new BakedQuad(p0, p1, p2, p3, uv0, uv1, uv2, uv3, dir, mat);

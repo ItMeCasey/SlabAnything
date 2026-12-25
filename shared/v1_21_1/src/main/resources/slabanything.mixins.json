@@ -9,7 +9,8 @@
     "StonecutterMenuMixin"
   ],
   "client": [
-    "ModelManagerMixin"
+    "ModelManagerMixin",
+    "TerrainParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -136,7 +136,7 @@ public final class ForgeClientHelper {
                 ModelParts.collect(sourceModel, sourceState, rand, sourceParts);
             }
             for (BlockStateModelPart part : sourceParts) {
-                out.add(new SlicedPart(part, half, tintOffset));
+                out.add(new SlicedPart(part, half, tintOffset, SlabQuadSlicer.drawnSolid(sourceState)));
             }
         }
     }
@@ -145,16 +145,18 @@ public final class ForgeClientHelper {
         private final BlockStateModelPart delegate;
         private final UvMath.Half half;
         private final int tintOffset;
+        private final boolean solid;
 
-        SlicedPart(BlockStateModelPart delegate, UvMath.Half half, int tintOffset) {
+        SlicedPart(BlockStateModelPart delegate, UvMath.Half half, int tintOffset, boolean solid) {
             this.delegate = delegate;
             this.half = half;
             this.tintOffset = tintOffset;
+            this.solid = solid;
         }
 
         @Override
         public List<BakedQuad> getQuads(Direction dir) {
-            return SlabQuadSlicer.sliceQuads(delegate.getQuads(dir), half, tintOffset);
+            return SlabQuadSlicer.sliceQuads(delegate.getQuads(dir), half, tintOffset, solid);
         }
 
         @Override
