@@ -3,6 +3,8 @@
 ## 2026.12.4
 
 - Fixed: the mod logged a mixin configuration error at startup.
+- Fixed: on Fabric for Minecraft 26.x, placed slabs and slab items had no model.
+- Fixed: on Minecraft 1.21.1, slab items were not shown at the angle of a block, and breaking a slab showed missing-texture particles.
 - Fixed: on NeoForge 26.x, a tinted face on the top half of a double slab ignored it when the block's model switches smooth lighting off for that face.
 - Replaced calls that Minecraft and the loaders have deprecated.
 

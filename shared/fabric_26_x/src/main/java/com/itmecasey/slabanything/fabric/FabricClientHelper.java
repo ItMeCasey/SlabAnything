@@ -17,6 +17,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
@@ -49,12 +51,12 @@ public final class FabricClientHelper {
         });
 
         ModelLoadingPlugin.register(pluginContext -> {
-            pluginContext.modifyBlockModelAfterBake().register((model, context) -> {
-                if (context.state().getBlock() instanceof SlabAnythingBlock slabBlock) {
-                    return new SlabBlockStateModel(slabBlock.getSourceBlock(), model);
-                }
-                return model;
-            });
+            // the slabs have no blockstate files, and Fabric's after-bake event skips a state that has no model
+            for (SlabAnythingBlock slab : ModObjects.SLAB_BLOCKS.values()) {
+                SlabRoot root = new SlabRoot(new SlabBlockStateModel(slab.getSourceBlock()));
+                pluginContext.registerBlockStateResolver(slab, context ->
+                    context.block().getStateDefinition().getPossibleStates().forEach(state -> context.setModel(state, root)));
+            }
             pluginContext.modifyItemModelAfterBake().register((model, context) -> {
                 Item item = BuiltInRegistries.ITEM.getValue(context.itemId());
                 if (item instanceof SlabAnythingItem slabItem) {
@@ -65,30 +67,45 @@ public final class FabricClientHelper {
         });
     }
 
+    private record SlabRoot(BlockStateModel model) implements BlockStateModel.UnbakedRoot {
+        @Override
+        public BlockStateModel bake(BlockState state, ModelBaker baker) {
+            return model;
+        }
+
+        @Override
+        public Object visualEqualityGroup(BlockState state) {
+            return state;
+        }
+
+        @Override
+        public void resolveDependencies(ResolvableModel.Resolver resolver) {}
+    }
+
     private static final class SlabBlockStateModel implements BlockStateModel, FabricBlockStateModel {
         private final Block sourceBlock;
-        private final BlockStateModel fallback;
 
-        SlabBlockStateModel(Block sourceBlock, BlockStateModel fallback) {
+        SlabBlockStateModel(Block sourceBlock) {
             this.sourceBlock = sourceBlock;
-            this.fallback = fallback;
+        }
+
+        private BlockStateModel source() {
+            return Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
         }
 
         @Override
         public void collectParts(RandomSource rand, List<BlockStateModelPart> parts) {
-            fallback.collectParts(rand, parts);
+            source().collectParts(rand, parts);
         }
 
         @Override
         public Material.Baked particleMaterial() {
-            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
-            return m != null ? m.particleMaterial() : fallback.particleMaterial();
+            return source().particleMaterial();
         }
 
         @Override
         public int materialFlags() {
-            BlockStateModel m = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(sourceBlock.defaultBlockState());
-            return m != null ? m.materialFlags() : fallback.materialFlags();
+            return source().materialFlags();
         }
 
         @Override

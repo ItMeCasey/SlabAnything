@@ -18,10 +18,13 @@ import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -55,7 +58,7 @@ public final class FabricClientHelper {
             pluginContext.modifyModelAfterBake().register((model, context) -> {
                 ModelResourceLocation topId = context.topLevelId();
                 if (topId != null && ModObjects.REGISTERED_SLAB_IDS.contains(topId.id().toString())) {
-                    return new SlabBakedModel(model);
+                    return new SlabBakedModel(model, topId.id());
                 }
                 return model;
             })
@@ -63,8 +66,18 @@ public final class FabricClientHelper {
     }
 
     private static final class SlabBakedModel extends ForwardingBakedModel implements FabricBakedModel {
-        SlabBakedModel(BakedModel wrapped) {
+        private final ResourceLocation slabId;
+
+        SlabBakedModel(BakedModel wrapped, ResourceLocation slabId) {
             this.wrapped = wrapped;
+            this.slabId = slabId;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() {
+            return BuiltInRegistries.BLOCK.get(slabId) instanceof SlabAnythingBlock slab
+                ? Minecraft.getInstance().getBlockRenderer().getBlockModel(slab.getSourceBlock().defaultBlockState()).getParticleIcon()
+                : super.getParticleIcon();
         }
 
         @Override

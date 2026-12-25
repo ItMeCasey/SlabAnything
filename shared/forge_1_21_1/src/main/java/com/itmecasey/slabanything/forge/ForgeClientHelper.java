@@ -8,19 +8,23 @@ import com.itmecasey.slabanything.common.SmwtiCompat;
 import com.itmecasey.slabanything.core.UvMath;
 import com.itmecasey.slabanything.version.SlabColorHelper;
 import com.itmecasey.slabanything.version.SlabQuadSlicer;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
@@ -71,7 +75,7 @@ public final class ForgeClientHelper {
             ResourceLocation id = mrl.id();
             if (ModObjects.REGISTERED_SLAB_IDS.contains(id.toString())) {
                 BakedModel original = event.getModels().get(mrl);
-                event.getModels().put(mrl, new SlabBakedModel(original));
+                event.getModels().put(mrl, new SlabBakedModel(original, id));
             }
         }
     }
@@ -85,8 +89,28 @@ public final class ForgeClientHelper {
             }
         };
 
-        SlabBakedModel(BakedModel original) {
+        private final ResourceLocation slabId;
+
+        SlabBakedModel(BakedModel original, ResourceLocation slabId) {
             super(original);
+            this.slabId = slabId;
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() {
+            return getParticleIcon(ModelData.EMPTY);
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon(ModelData data) {
+            BlockState source = data.get(BOTTOM_PROP);
+            if (source == null) {
+                if (!(BuiltInRegistries.BLOCK.get(slabId) instanceof SlabAnythingBlock slab)) {
+                    return super.getParticleIcon(data);
+                }
+                source = slab.getSourceBlock().defaultBlockState();
+            }
+            return Minecraft.getInstance().getBlockRenderer().getBlockModel(source).getParticleIcon(ModelData.EMPTY);
         }
 
         @Override
@@ -145,6 +169,18 @@ public final class ForgeClientHelper {
         SlabItemBakedModel(BakedModel original, BlockState sourceState) {
             super(original);
             this.sourceState = sourceState;
+        }
+
+        // the wrapper passes these on to the empty model, which would be drawn instead of this one
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext context, PoseStack pose, boolean leftHand) {
+            super.applyTransform(context, pose, leftHand);
+            return this;
+        }
+
+        @Override
+        public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
+            return List.of(this);
         }
 
         @Override

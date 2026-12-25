@@ -8,6 +8,9 @@
     "ServerPlayerGameModeMixin",
     "StonecutterMenuMixin"
   ],
+  "client": [
+    "ModelManagerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
